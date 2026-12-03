@@ -48,3 +48,9 @@ As specified in the [GLib documentation](https://developer.gnome.org/glib/stable
 Load and preview a local AppStream XML metadata file, your local metadata will show up in the featured banner and will also be searchable. Metadata loaded this way will have a `(local)` suffix in it's name.
 
     io.elementary.appcenter --load-local /path/to/file.appdata.xml
+
+## Oculus Desktop fork
+
+AppCenter here is Flatpak-only by design: host OS packages (RPM/PackageKit) are never touched, because
+Oculus Desktop is an immutable `fedora-bootc` image. Firmware updates are handled by Settings → System →
+Firmware, not AppCenter. The dead `hide_upstream_distro_apps` option (no code consumed it) was removed.

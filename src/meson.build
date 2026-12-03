@@ -68,10 +68,6 @@ if get_option('payments')
     args += '--define=PAYMENTS'
 endif
 
-if get_option('hide_upstream_distro_apps')
-    args += '--define=HIDE_UPSTREAM_DISTRO_APPS'
-endif
-
 executable(
     meson.project_name(),
     appcenter_files,
