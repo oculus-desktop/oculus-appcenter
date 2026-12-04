@@ -55,8 +55,21 @@ public class AppCenterCore.SoftwareSources : Object {
             }
         }
 
+        // Fedora and the filtered Flathub hide the apps the image ships as RPMs (and anything else in the filter)
         public bool uses_filter () {
-            return this == FLATHUB_FILTERED;
+            return this == FEDORA || this == FLATHUB_FILTERED;
+        }
+
+        // Higher wins when the same app is in several remotes: Oculus (Flatpak's default of 1) first, then Fedora, then Flathub
+        public int priority () {
+            switch (this) {
+                case OCULUS:
+                    return 1;
+                case FEDORA:
+                    return 0;
+                default:
+                    return -1;
+            }
         }
     }
 
@@ -119,8 +132,9 @@ public class AppCenterCore.SoftwareSources : Object {
         return Path.build_filename (DEFINITIONS_DIR, source.remote_name () + ".flatpakrepo");
     }
 
-    private static string filter_path (Source source) {
-        return Path.build_filename (FILTERS_DIR, source.remote_name () + ".filter");
+    // Generated when the image is built from the AppStream ids of the apps it ships as RPMs
+    private static string filter_path () {
+        return Path.build_filename (FILTERS_DIR, "in-image-apps.filter");
     }
 
     /**
@@ -178,19 +192,21 @@ public class AppCenterCore.SoftwareSources : Object {
             FileUtils.get_data (definition_path (source), out contents);
             remote = new Flatpak.Remote.from_file (name, new Bytes (contents));
             apply_filter (remote, source);
+            remote.set_prio (source.priority ());
             installation.add_remote (remote, true, null);
             return;
         }
 
         remote.set_disabled (false);
         apply_filter (remote, source);
+        remote.set_prio (source.priority ());
         installation.modify_remote (remote, null);
     }
 
     private static void apply_filter (Flatpak.Remote remote, Source source) {
-        if (source.uses_filter () && FileUtils.test (filter_path (source), FileTest.EXISTS)) {
-            remote.set_filter (filter_path (source));
-        } else if (source == Source.FLATHUB || source == Source.FEDORA) {
+        if (source.uses_filter () && FileUtils.test (filter_path (), FileTest.EXISTS)) {
+            remote.set_filter (filter_path ());
+        } else if (source != Source.OCULUS) {
             remote.set_filter ("");
         }
     }

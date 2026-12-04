@@ -213,6 +213,24 @@ public class AppCenterCore.Package : Object {
         }
     }
 
+    /**
+     * Whether the user hid this app from Software. An installed app is never hidden, so it can still be managed.
+     */
+    public bool is_hidden {
+        get {
+            return !installed && normalized_component_id in AppCenter.App.settings.get_strv ("hidden-apps");
+        }
+    }
+
+    /**
+     * System apps (the default browser) that Software doesn't offer to uninstall, from /usr/share/oculus/protected-apps.list
+     */
+    public bool is_protected {
+        get {
+            return normalized_component_id in ProtectedApps.get_default ().ids;
+        }
+    }
+
     public bool is_compulsory {
         get {
             unowned string? _current = Environment.get_variable ("XDG_SESSION_DESKTOP");
@@ -343,8 +361,13 @@ public class AppCenterCore.Package : Object {
             }
 
             var fp_package = this as FlatpakPackage;
-            if (fp_package != null && fp_package.installation == FlatpakBackend.user_installation) {
-                score++;
+            if (fp_package != null) {
+                // Same app in several remotes: the remote with the higher priority wins (Oculus, Fedora, Flathub)
+                score += fp_package.remote_priority.clamp (-1, 1) + 1;
+
+                if (fp_package.installation == FlatpakBackend.user_installation) {
+                    score++;
+                }
             }
 
             return score;

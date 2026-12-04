@@ -29,6 +29,16 @@ public class AppCenterCore.FlatpakPackage : Package {
         );
     }
 
+    public int remote_priority {
+        get {
+            try {
+                return installation.get_remote_by_name (component.get_origin (), null).get_prio ();
+            } catch (Error e) {
+                return 1;
+            }
+        }
+    }
+
     public string remote_title {
         owned get {
             unowned string origin = component.get_origin ();
@@ -512,6 +522,9 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 continue;
             }
 
+            if (package.is_hidden) {
+                continue;
+            }
 
             // Skip local packages that don't have Flatpak bundes
             if (package.is_local) {
@@ -573,6 +586,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             var packages = get_packages_for_component_id (comp.get_id ());
 
             foreach (var package in packages) {
+                if (package.is_hidden) {
+                    continue;
+                }
+
                 var package_component_id = package.normalized_component_id;
                 if (apps.has_key (package_component_id)) {
                     if (package.origin_score > apps[package_component_id].origin_score) {
@@ -631,6 +648,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         var apps = new Gee.HashMap<string, Package> ();
         foreach (var result in results) {
+            if (result.is_hidden) {
+                continue;
+            }
+
             var result_component_id = result.normalized_component_id;
             if (apps.has_key (result_component_id)) {
                 if (result.origin_score > apps[result_component_id].origin_score) {

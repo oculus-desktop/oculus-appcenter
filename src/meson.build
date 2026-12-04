@@ -17,6 +17,7 @@ appcenter_files = files(
     'Core/Package.vala',
     'Core/ScreenshotCache.vala',
     'Core/SearchEngine.vala',
+    'Core/ProtectedApps.vala',
     'Core/SoftwareSources.vala',
     'Core/SoupClient.vala',
     'Core/Stripe.vala',

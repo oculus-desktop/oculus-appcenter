@@ -44,6 +44,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
     private Gtk.FlowBox oars_flowbox;
     private Gtk.Revealer oars_flowbox_revealer;
     private Gtk.Revealer uninstall_button_revealer;
+    private Gtk.Revealer hide_button_revealer;
 
     private bool is_runtime_warning_shown = false;
     private bool permissions_shown = false;
@@ -92,6 +93,28 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
             overflow = VISIBLE
         };
 
+        var hide_button = new Gtk.Button.from_icon_name ("view-conceal-symbolic") {
+            tooltip_text = _("Hide from Software"),
+            valign = CENTER
+        };
+        hide_button.add_css_class ("raised");
+
+        hide_button_revealer = new Gtk.Revealer () {
+            child = hide_button,
+            transition_type = SLIDE_LEFT,
+            overflow = VISIBLE
+        };
+
+        hide_button.clicked.connect (() => {
+            var hidden = AppCenter.App.settings.get_strv ("hidden-apps");
+            if (!(package.normalized_component_id in hidden)) {
+                hidden += package.normalized_component_id;
+                AppCenter.App.settings.set_strv ("hidden-apps", hidden);
+            }
+
+            activate_action ("navigation.pop", null);
+        });
+
         action_stack = new ActionStack (package) {
             hexpand = false
         };
@@ -105,6 +128,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         headerbar.pack_start (new BackButton ());
         headerbar.pack_end (action_stack);
         headerbar.pack_end (uninstall_button_revealer);
+        headerbar.pack_end (hide_button_revealer);
 
         accent_provider = new Gtk.CssProvider ();
         try {
@@ -728,12 +752,15 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
             case AppCenterCore.Package.State.NOT_INSTALLED:
                 get_app_download_size.begin ();
                 uninstall_button_revealer.reveal_child = false;
+                hide_button_revealer.reveal_child = !package.is_local && !package.is_compulsory && !package.is_protected;
                 break;
             case AppCenterCore.Package.State.INSTALLED:
-                uninstall_button_revealer.reveal_child = !package.is_runtime_updates && !package.is_compulsory;
+                hide_button_revealer.reveal_child = false;
+                uninstall_button_revealer.reveal_child = !package.is_runtime_updates && !package.is_compulsory && !package.is_protected;
                 break;
             case AppCenterCore.Package.State.UPDATE_AVAILABLE:
-                uninstall_button_revealer.reveal_child = !package.is_runtime_updates && !package.is_compulsory;
+                hide_button_revealer.reveal_child = false;
+                uninstall_button_revealer.reveal_child = !package.is_runtime_updates && !package.is_compulsory && !package.is_protected;
                 break;
             default:
                 break;
