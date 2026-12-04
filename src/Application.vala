@@ -153,6 +153,15 @@ public class AppCenter.App : Gtk.Application {
             });
         });
 
+        var show_sources_action = new SimpleAction ("show-sources", null);
+        show_sources_action.set_enabled (!Utils.is_running_in_guest_session ());
+        show_sources_action.activate.connect (() => {
+            var sources_dialog = new SourcesDialog () {
+                transient_for = active_window
+            };
+            sources_dialog.present ();
+        });
+
         var update_all_action = new SimpleAction ("update-all", null);
         update_all_action.set_enabled (update_manager.can_update_all);
         update_manager.notify["can-update-all"].connect (() => update_all_action.set_enabled (update_manager.can_update_all));
@@ -164,6 +173,7 @@ public class AppCenter.App : Gtk.Application {
         add_action (show_updates_action);
         add_action (refresh_action);
         add_action (repair_action);
+        add_action (show_sources_action);
         add_action (update_all_action);
         set_accels_for_action ("app.quit", {"<Control>q"});
         set_accels_for_action ("app.refresh", {"<Control>r"});

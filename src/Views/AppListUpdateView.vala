@@ -127,9 +127,16 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         };
         refresh_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
 
+        var sources_menuitem = new Gtk.Button () {
+            action_name = "app.show-sources",
+            child = new Gtk.Label (_("Software Sources…")) { xalign = 0 }
+        };
+        sources_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
+
         var menu_popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         menu_popover_box.append (automatic_updates_button);
         menu_popover_box.append (refresh_menuitem);
+        menu_popover_box.append (sources_menuitem);
 
         var menu_popover = new Gtk.Popover () {
             child = menu_popover_box
