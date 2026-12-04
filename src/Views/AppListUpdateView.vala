@@ -111,9 +111,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         action_button_group = new Gtk.SizeGroup (Gtk.SizeGroupMode.BOTH);
         action_button_group.add_widget (update_all_button);
 
-        var automatic_updates_button = new Granite.SwitchModelButton (_("Automatically Update Free & Purchased Apps")) {
-            description = _("Apps being tried for free will not update automatically")
-        };
+        var automatic_updates_button = new Granite.SwitchModelButton (_("Automatically Update Apps"));
 
         var refresh_accellabel = new Granite.AccelLabel.from_action_name (
             _("Check for Updates"),

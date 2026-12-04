@@ -1344,15 +1344,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             return false;
         }
 
-        // Oculus has no way to pay for apps, so paid apps are not offered
-        var payments_key = component.get_custom_value ("x-appcenter-stripe");
-        if (payments_key != null) {
-            var suggested = component.get_custom_value ("x-appcenter-suggested-price");
-            if (suggested != null && suggested != "0") {
-                return false;
-            }
-        }
-
         return true;
     }
 

@@ -154,27 +154,9 @@ public class AppCenterCore.Package : Object {
         }
     }
 
+    // Oculus has no payments: every app installs and updates like a free one, whatever its metadata says
     public bool should_pay {
-        get {
-            if (component.get_origin () != OCULUS_PACKAGE_ORIGIN) {
-                return false;
-            }
-
-            if (get_payments_key () == null || get_suggested_amount () == "0") {
-                return false;
-            }
-
-            if (component.get_id () in AppCenter.App.settings.get_strv ("paid-apps")) {
-                return false;
-            }
-
-            var newest_release = get_newest_release ();
-            if (newest_release != null && newest_release.get_urgency () == AppStream.UrgencyKind.CRITICAL) {
-                return false;
-            }
-
-            return true;
-        }
+        get { return false; }
     }
 
     public bool is_updating {
@@ -743,22 +725,13 @@ public class AppCenterCore.Package : Object {
         }
     }
 
+    // Oculus has no payments, so an app never has a payment key or a price (the apps in the Oculus remote are open source)
     public string? get_payments_key () {
-        if (payments_key != null) {
-            return payments_key;
-        } else {
-            payments_key = component.get_custom_value ("x-appcenter-stripe");
-            return payments_key;
-        }
+        return null;
     }
 
     public string get_suggested_amount () {
-        if (suggested_amount != null) {
-            return suggested_amount;
-        } else {
-            suggested_amount = component.get_custom_value ("x-appcenter-suggested-price");
-            return suggested_amount == null ? DEFAULT_PRICE_DOLLARS : suggested_amount;
-        }
+        return "0";
     }
 
     private string convert_version (string version) {
