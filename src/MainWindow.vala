@@ -42,7 +42,7 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
         set_default_size (910, 640);
         height_request = 500;
 
-        title = _("AppCenter");
+        title = _("Software");
 
         toast = new Granite.Toast ("");
 

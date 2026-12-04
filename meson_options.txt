@@ -1,4 +1,4 @@
-option('curated', type : 'boolean', value : true, description : 'Differentiate between apps created for elementary OS and not')
-option('payments', type : 'boolean', value : true, description : 'Enable payment features and display paid apps')
-option('runtime_name', type : 'string', value : 'io.elementary.Platform', description : 'The name of the distributor runtime')
+option('curated', type : 'boolean', value : true, description : 'Differentiate between apps from the Oculus curated remote and others')
+option('payments', type : 'boolean', value : false, description : 'Enable payment features and display paid apps')
+option('runtime_name', type : 'string', value : 'com.oculusdesktop.Platform', description : 'The name of the distributor runtime')
 option('integration_tests', type : 'boolean', value : false, description : 'Enable integration tests, require internet connection')

@@ -504,11 +504,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         var apps = new Gee.TreeSet<AppCenterCore.Package> (compare_packages_by_release_date);
 
         foreach (var package in package_list.values) {
-#if CURATED
-            if (!package.is_native) {
-                continue;
-            }
-#endif
             if (package.is_explicit) {
                 continue;
             }
@@ -517,14 +512,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 continue;
             }
 
-            // Skip our own apps that we ship natively https://github.com/elementary/appcenter/issues/1715
-            if (
-                package.normalized_component_id == "io.elementary.calendar" ||
-                package.normalized_component_id == "io.elementary.mail" ||
-                package.normalized_component_id == "io.elementary.tasks"
-            ) {
-                continue;
-            }
 
             // Skip local packages that don't have Flatpak bundes
             if (package.is_local) {
@@ -1331,7 +1318,34 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             return false;
         }
 
+        // Apps that Oculus ships natively in the image must not show up as duplicate Flatpaks
+        if (is_shipped_natively (component)) {
+            return false;
+        }
+
+        // Oculus has no way to pay for apps, so paid apps are not offered
+        var payments_key = component.get_custom_value ("x-appcenter-stripe");
+        if (payments_key != null) {
+            var suggested = component.get_custom_value ("x-appcenter-suggested-price");
+            if (suggested != null && suggested != "0") {
+                return false;
+            }
+        }
+
         return true;
+    }
+
+    private static bool is_shipped_natively (AppStream.Component component) {
+        var id = Utils.normalize_component_id (component.get_id ());
+        foreach (unowned string dir in new string[] { "/usr/share/metainfo", "/usr/share/appdata" }) {
+            foreach (unowned string suffix in new string[] { ".metainfo.xml", ".appdata.xml" }) {
+                if (FileUtils.test (Path.build_filename (dir, id + suffix), FileTest.EXISTS)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private string generate_package_list_key (bool system, string origin, string bundle_id) {
@@ -2094,7 +2108,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         component.set_name (name, null);
         component.set_id (id);
-        component.set_origin (Package.APPCENTER_PACKAGE_ORIGIN);
+        component.set_origin (Package.OCULUS_PACKAGE_ORIGIN);
 
         var component_box = new AppStream.ComponentBox.simple ();
         try {

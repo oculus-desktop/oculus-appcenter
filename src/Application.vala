@@ -22,8 +22,8 @@ public class AppCenter.App : Gtk.Application {
     public static string? local_path;
     public static AppCenterCore.Package? local_package;
 
-    // Add "AppCenter" to the translation catalog
-    public const string APPCENTER = N_("AppCenter");
+    // Add "Software" to the translation catalog
+    public const string APPCENTER = N_("Software");
 
     [CCode (array_length = false, array_null_terminated = true)]
     public static string[]? fake_update_packages = null;

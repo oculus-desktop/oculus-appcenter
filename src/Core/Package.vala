@@ -35,8 +35,7 @@ public enum RuntimeStatus {
 }
 
 public class AppCenterCore.Package : Object {
-    public const string APPCENTER_PACKAGE_ORIGIN = "appcenter";
-    private const string ELEMENTARY_STABLE_PACKAGE_ORIGIN = "elementary-stable-jammy-main";
+    public const string OCULUS_PACKAGE_ORIGIN = "oculus";
 
     public PermissionsFlags permissions_flags { get; set; default = PermissionsFlags.UNKNOWN; }
     public RuntimeStatus runtime_status { get; set; default = RuntimeStatus.UP_TO_DATE; }
@@ -157,7 +156,7 @@ public class AppCenterCore.Package : Object {
 
     public bool should_pay {
         get {
-            if (component.get_origin () != APPCENTER_PACKAGE_ORIGIN) {
+            if (component.get_origin () != OCULUS_PACKAGE_ORIGIN) {
                 return false;
             }
 
@@ -210,13 +209,7 @@ public class AppCenterCore.Package : Object {
 
     public bool is_native {
         get {
-            switch (component.get_origin ()) {
-                case APPCENTER_PACKAGE_ORIGIN:
-                case ELEMENTARY_STABLE_PACKAGE_ORIGIN:
-                    return true;
-                default:
-                    return false;
-            }
+            return component.get_origin () == OCULUS_PACKAGE_ORIGIN;
         }
     }
 

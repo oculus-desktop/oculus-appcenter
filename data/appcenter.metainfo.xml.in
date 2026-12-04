@@ -8,10 +8,10 @@
   <project_license>GPL-3.0+</project_license>
   <compulsory_for_desktop>Pantheon</compulsory_for_desktop>
 
-  <name>AppCenter</name>
+  <name>Software</name>
   <summary>Browse and manage apps</summary>
   <description>
-    <p>The open source, pay-what-you-want app store from elementary. Reviewed and curated by elementary to ensure a native, privacy-respecting, and secure experience. Browse by categories or search and discover new apps. AppCenter is also used for updating your system to the latest and greatest version for new features and fixes.</p>
+    <p>The app store for Oculus Desktop. Browse by categories or search and discover apps from the Oculus curated catalog, and optionally from Fedora and Flathub. Software also keeps your apps up to date.</p>
   </description>
 
   <screenshots>
@@ -52,11 +52,9 @@
     <control>touch</control>
   </supports>
 
-  <url type="homepage">http://elementary.io/</url>
-  <url type="bugtracker">https://github.com/elementary/appcenter/issues</url>
-  <url type="donation">https://elementary.io/get-involved#funding</url>
+  <url type="homepage">https://github.com/oculus-desktop</url>
+  <url type="bugtracker">https://github.com/oculus-desktop/oculus-appcenter/issues</url>
   <url type="help">https://github.com/elementary/appcenter/discussions/categories/q-a</url>
-  <url type="translate">https://l10n.elementary.io/projects/desktop/appcenter</url>
 
   <developer id="org.elementaryos">
     <name>elementary, Inc.</name>

@@ -282,8 +282,8 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
 #if CURATED
             if (package.is_native) {
                 var made_for_elementary = new ContentType (
-                    _("Made for elementary OS"),
-                    _("Reviewed by elementary for security, privacy, and system integration"),
+                    _("Made for Oculus"),
+                    _("Curated for Oculus Desktop for security, privacy, and system integration"),
                     "runtime-elementary-symbolic"
                 );
 

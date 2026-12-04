@@ -2,7 +2,7 @@
 Version=1.5
 Type=Application
 
-Name=AppCenter
+Name=Software
 Comment=Browse and manage apps
 Categories=GNOME;GTK;System;PackageManager;
 Keywords=install;uninstall;remove;catalogue;store;apps;software;
