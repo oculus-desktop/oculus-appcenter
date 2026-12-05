@@ -156,10 +156,14 @@ public class AppCenter.App : Gtk.Application {
         var show_sources_action = new SimpleAction ("show-sources", null);
         show_sources_action.set_enabled (!Utils.is_running_in_guest_session ());
         show_sources_action.activate.connect (() => {
-            var sources_dialog = new SourcesDialog () {
-                transient_for = active_window
-            };
-            sources_dialog.present ();
+            // Sources, codecs and hidden apps are managed in System Settings → Applications → Software Sources
+            new Gtk.UriLauncher ("settings://applications/sources").launch.begin (active_window, null, (obj, res) => {
+                try {
+                    ((Gtk.UriLauncher) obj).launch.end (res);
+                } catch (Error e) {
+                    warning ("Couldn't open Software Sources settings: %s", e.message);
+                }
+            });
         });
 
         var update_all_action = new SimpleAction ("update-all", null);
