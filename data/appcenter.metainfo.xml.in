@@ -12,20 +12,13 @@
   <summary>Browse and manage apps</summary>
   <description>
     <p>The app store for Oculus Desktop. Browse by categories or search and discover apps from the Oculus curated catalog, and optionally from Fedora and Flathub. Software also keeps your apps up to date.</p>
+    <p>Based on upstream work by elementary, Inc.</p>
   </description>
 
   <screenshots>
     <screenshot type="default">
         <caption>Discover new apps</caption>
-      <image>https://raw.githubusercontent.com/elementary/appcenter/8.0.1/data/screenshot.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Stay up to date</caption>
-      <image>https://raw.githubusercontent.com/elementary/appcenter/8.0.1/data/screenshot-updates.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Pay what you can to support developers</caption>
-      <image>https://raw.githubusercontent.com/elementary/appcenter/8.0.1/data/screenshot-payment.png</image>
+      <image>https://raw.githubusercontent.com/oculus-desktop/oculus-appcenter/HEAD/data/screenshot.png</image>
     </screenshot>
   </screenshots>
 
@@ -54,13 +47,12 @@
 
   <url type="homepage">https://github.com/oculus-desktop</url>
   <url type="bugtracker">https://github.com/oculus-desktop/oculus-appcenter/issues</url>
-  <url type="help">https://github.com/elementary/appcenter/discussions/categories/q-a</url>
+  <url type="help">https://oculusdesktop.com/help</url>
 
-  <developer id="org.elementaryos">
-    <name>elementary, Inc.</name>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop Project</name>
   </developer>
-  <project_group>elementary</project_group>
-  <update_contact>contact_at_elementary.io</update_contact>
+  <project_group>Oculus Desktop</project_group>
 
   <releases>
     <release version="8.4.1" date="2026-08-04">
@@ -81,9 +73,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/14">Show operations in progress on the "Installed" tab</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1368">Pending and Current Operation View</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2401">Toast appears empty when updates are installed.</issue>
+        <issue>Show operations in progress on the "Installed" tab</issue>
+        <issue>Pending and Current Operation View</issue>
+        <issue>Toast appears empty when updates are installed.</issue>
       </issues>
     </release>
 
@@ -95,9 +87,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/1379">AppCenter still shows number of updates on the icon if updated through the terminal</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2371">Revert change from list/flowbox activate to click controller</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2393">User feedback on "Uninstall"</issue>
+        <issue>AppCenter still shows number of updates on the icon if updated through the terminal</issue>
+        <issue>Revert change from list/flowbox activate to click controller</issue>
+        <issue>User feedback on "Uninstall"</issue>
       </issues>
     </release>
 
@@ -109,7 +101,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/2353">Impossible to launch from Applications menu or Dock</issue>
+        <issue>Impossible to launch from Applications menu or Dock</issue>
       </issues>
     </release>
 
@@ -121,16 +113,16 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/36">Sort installed tab by date installed</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/580">Don't try to update before I have an internet connection</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/695">Handle multiple licenses</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1155">Automatically check for updates after regaining an Internet connection</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1513">Text cursor should not appear for app names</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2202">Rename install button</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2241">Warn about proprietary software</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2269">Add icon for Education category</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2303">Support addons</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2349">"Check for Updates" does nothing if the app is already running</issue>
+        <issue>Sort installed tab by date installed</issue>
+        <issue>Don't try to update before I have an internet connection</issue>
+        <issue>Handle multiple licenses</issue>
+        <issue>Automatically check for updates after regaining an Internet connection</issue>
+        <issue>Text cursor should not appear for app names</issue>
+        <issue>Rename install button</issue>
+        <issue>Warn about proprietary software</issue>
+        <issue>Add icon for Education category</issue>
+        <issue>Support addons</issue>
+        <issue>"Check for Updates" does nothing if the app is already running</issue>
       </issues>
     </release>
 
@@ -142,8 +134,8 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/2209">AppCenter does not load images/icons on first load</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2273">Show info about in-app payments</issue>
+        <issue>AppCenter does not load images/icons on first load</issue>
+        <issue>Show info about in-app payments</issue>
       </issues>
     </release>
 
@@ -155,15 +147,15 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/529">AppCenter sometimes opens to the Updates view</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1828">Support vcs-browser and contribute URL types</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2033">What's new window height issue</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2100">AppCenter slow down my system when searching</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2210">Filter screenshots by environment </issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2230">--load-local does not show local metadata file</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2233">More visual bugs in the release notes widgets</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2246">Appcenter does not recover gracefully from an empty cache</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2215">Appcenter still reserves space for system updates</issue>
+        <issue>AppCenter sometimes opens to the Updates view</issue>
+        <issue>Support vcs-browser and contribute URL types</issue>
+        <issue>What's new window height issue</issue>
+        <issue>AppCenter slow down my system when searching</issue>
+        <issue>Filter screenshots by environment </issue>
+        <issue>--load-local does not show local metadata file</issue>
+        <issue>More visual bugs in the release notes widgets</issue>
+        <issue>Appcenter does not recover gracefully from an empty cache</issue>
+        <issue>Appcenter still reserves space for system updates</issue>
       </issues>
     </release>
 
@@ -175,9 +167,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/2102">Use new "developer ID" metainfo</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2140">Theme specific branding colors</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2204">Release notes can overflow</issue>
+        <issue>Use new "developer ID" metainfo</issue>
+        <issue>Theme specific branding colors</issue>
+        <issue>Release notes can overflow</issue>
       </issues>
     </release>
     
@@ -196,18 +188,18 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/366">Cover SPDX licenses</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/470">Screenshots are being stretched</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/554">Can't search from an external source while open on an app from search</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/725">Show Email button in footer</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/736">Fonts of some categories don't support some diacritics</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1134">Show donation URL button if payments not enabled</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1590">When an app installs, the cancel button is not properly highlighted at the right edge</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1940">Weird previous/next buttons behaviour in screenshots carousel</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2035">Only show update info icon when there is info available</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2088">Don't check for updates in the guest session</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2134">AppCenter says an app is "Not Translated" that provides translation info</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2166">Segfault on wayland</issue>
+        <issue>Cover SPDX licenses</issue>
+        <issue>Screenshots are being stretched</issue>
+        <issue>Can't search from an external source while open on an app from search</issue>
+        <issue>Show Email button in footer</issue>
+        <issue>Fonts of some categories don't support some diacritics</issue>
+        <issue>Show donation URL button if payments not enabled</issue>
+        <issue>When an app installs, the cancel button is not properly highlighted at the right edge</issue>
+        <issue>Weird previous/next buttons behaviour in screenshots carousel</issue>
+        <issue>Only show update info icon when there is info available</issue>
+        <issue>Don't check for updates in the guest session</issue>
+        <issue>AppCenter says an app is "Not Translated" that provides translation info</issue>
+        <issue>Segfault on wayland</issue>
       </issues>
     </release>
 
@@ -224,10 +216,10 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/2059">Search bar refreshes when typing over existing text</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/2047">Warn if apps can send notifications directly</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1987">AppCenter search box dropping chatacters</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1947">Changing install source adds to navigation stack</issue>
+        <issue>Search bar refreshes when typing over existing text</issue>
+        <issue>Warn if apps can send notifications directly</issue>
+        <issue>AppCenter search box dropping chatacters</issue>
+        <issue>Changing install source adds to navigation stack</issue>
       </issues>
     </release>
 
@@ -246,7 +238,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/1829">Appcenter closing on its own</issue>
+        <issue>Appcenter closing on its own</issue>
       </issues>
     </release>
 
@@ -272,7 +264,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/1861">Crash on Category View</issue>
+        <issue>Crash on Category View</issue>
       </issues>
     </release>
 
@@ -280,20 +272,20 @@
 
     <release version="7.0.0" date="2023-01-24">
       <issues>
-        <issue url="https://github.com/elementary/appcenter/pull/1946">Fix showing addons in app info view</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1953">Fix visual issues with category icons</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1786">Don't show Flatpak runtimes as OS Updates</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1310">Get Flatpak remote names from Title field</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/62">Warn when running in Demo Mode</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1471">Make loading updates async from main window</issue>
+        <issue>Fix showing addons in app info view</issue>
+        <issue>Fix visual issues with category icons</issue>
+        <issue>Don't show Flatpak runtimes as OS Updates</issue>
+        <issue>Get Flatpak remote names from Title field</issue>
+        <issue>Warn when running in Demo Mode</issue>
+        <issue>Make loading updates async from main window</issue>
       </issues>
     </release>
 
     <release version="4.0.0" date="2022-10-06">
       <issues>
-        <issue url="https://github.com/elementary/appcenter/issues/1923">Linked issue reports are now shown in release notes</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1864">Wrap titles in app info pages instead of ellipsize</issue>
-        <issue url="https://github.com/elementary/appcenter/issues/1578">Stop screenshots carousel from hijacking scrolling</issue>
+        <issue>Linked issue reports are now shown in release notes</issue>
+        <issue>Wrap titles in app info pages instead of ellipsize</issue>
+        <issue>Stop screenshots carousel from hijacking scrolling</issue>
       </issues>
     </release>
 
