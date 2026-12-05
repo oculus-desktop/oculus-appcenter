@@ -111,9 +111,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         action_button_group = new Gtk.SizeGroup (Gtk.SizeGroupMode.BOTH);
         action_button_group.add_widget (update_all_button);
 
-        var automatic_updates_button = new Granite.SwitchModelButton (_("Automatically Update Free & Purchased Apps")) {
-            description = _("Apps being tried for free will not update automatically")
-        };
+        var automatic_updates_button = new Granite.SwitchModelButton (_("Automatically Update Apps"));
 
         var refresh_accellabel = new Granite.AccelLabel.from_action_name (
             _("Check for Updates"),
@@ -127,9 +125,16 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         };
         refresh_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
 
+        var sources_menuitem = new Gtk.Button () {
+            action_name = "app.show-sources",
+            child = new Gtk.Label (_("Software Sources…")) { xalign = 0 }
+        };
+        sources_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
+
         var menu_popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         menu_popover_box.append (automatic_updates_button);
         menu_popover_box.append (refresh_menuitem);
+        menu_popover_box.append (sources_menuitem);
 
         var menu_popover = new Gtk.Popover () {
             child = menu_popover_box

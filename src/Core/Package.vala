@@ -35,8 +35,7 @@ public enum RuntimeStatus {
 }
 
 public class AppCenterCore.Package : Object {
-    public const string APPCENTER_PACKAGE_ORIGIN = "appcenter";
-    private const string ELEMENTARY_STABLE_PACKAGE_ORIGIN = "elementary-stable-jammy-main";
+    public const string OCULUS_PACKAGE_ORIGIN = "oculus";
 
     public PermissionsFlags permissions_flags { get; set; default = PermissionsFlags.UNKNOWN; }
     public RuntimeStatus runtime_status { get; set; default = RuntimeStatus.UP_TO_DATE; }
@@ -155,27 +154,9 @@ public class AppCenterCore.Package : Object {
         }
     }
 
+    // Oculus has no payments: every app installs and updates like a free one, whatever its metadata says
     public bool should_pay {
-        get {
-            if (component.get_origin () != APPCENTER_PACKAGE_ORIGIN) {
-                return false;
-            }
-
-            if (get_payments_key () == null || get_suggested_amount () == "0") {
-                return false;
-            }
-
-            if (component.get_id () in AppCenter.App.settings.get_strv ("paid-apps")) {
-                return false;
-            }
-
-            var newest_release = get_newest_release ();
-            if (newest_release != null && newest_release.get_urgency () == AppStream.UrgencyKind.CRITICAL) {
-                return false;
-            }
-
-            return true;
-        }
+        get { return false; }
     }
 
     public bool is_updating {
@@ -210,13 +191,25 @@ public class AppCenterCore.Package : Object {
 
     public bool is_native {
         get {
-            switch (component.get_origin ()) {
-                case APPCENTER_PACKAGE_ORIGIN:
-                case ELEMENTARY_STABLE_PACKAGE_ORIGIN:
-                    return true;
-                default:
-                    return false;
-            }
+            return component.get_origin () == OCULUS_PACKAGE_ORIGIN;
+        }
+    }
+
+    /**
+     * Whether the user hid this app from Software. An installed app is never hidden, so it can still be managed.
+     */
+    public bool is_hidden {
+        get {
+            return !installed && normalized_component_id in AppCenter.App.settings.get_strv ("hidden-apps");
+        }
+    }
+
+    /**
+     * System apps (the default browser) that Software doesn't offer to uninstall, from /usr/share/oculus/protected-apps.list
+     */
+    public bool is_protected {
+        get {
+            return normalized_component_id in ProtectedApps.get_default ().ids;
         }
     }
 
@@ -350,8 +343,13 @@ public class AppCenterCore.Package : Object {
             }
 
             var fp_package = this as FlatpakPackage;
-            if (fp_package != null && fp_package.installation == FlatpakBackend.user_installation) {
-                score++;
+            if (fp_package != null) {
+                // Same app in several remotes: the remote with the higher priority wins (Oculus, Fedora, Flathub)
+                score += fp_package.remote_priority.clamp (-1, 1) + 1;
+
+                if (fp_package.installation == FlatpakBackend.user_installation) {
+                    score++;
+                }
             }
 
             return score;
@@ -727,22 +725,13 @@ public class AppCenterCore.Package : Object {
         }
     }
 
+    // Oculus has no payments, so an app never has a payment key or a price (the apps in the Oculus remote are open source)
     public string? get_payments_key () {
-        if (payments_key != null) {
-            return payments_key;
-        } else {
-            payments_key = component.get_custom_value ("x-appcenter-stripe");
-            return payments_key;
-        }
+        return null;
     }
 
     public string get_suggested_amount () {
-        if (suggested_amount != null) {
-            return suggested_amount;
-        } else {
-            suggested_amount = component.get_custom_value ("x-appcenter-suggested-price");
-            return suggested_amount == null ? DEFAULT_PRICE_DOLLARS : suggested_amount;
-        }
+        return "0";
     }
 
     private string convert_version (string version) {

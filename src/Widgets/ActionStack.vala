@@ -118,16 +118,7 @@ public class AppCenter.ActionStack : Gtk.Box {
     }
 
     private void update_action () {
-        if (package == null || package.component == null || !package.is_native || package.is_runtime_updates) {
-            action_button.can_purchase = false;
-        } else {
-            var can_purchase = package.get_payments_key () != null;
-            action_button.can_purchase = can_purchase;
-
-            if (can_purchase) {
-                action_button.amount = int.parse (package.get_suggested_amount ());
-            }
-        }
+        action_button.can_purchase = false;
 
         if (stack.get_child_by_name ("buttons") != null) {
             stack.visible_child_name = "buttons";

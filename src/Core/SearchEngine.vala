@@ -17,6 +17,10 @@ public class AppCenterCore.SearchEngine : Object {
     public SearchEngine (Package[] packages, AppStream.Pool pool) {
         var unique_packages = new Gee.HashMap<string, Package> ();
         foreach (var package in packages) {
+            if (package.is_hidden) {
+                continue;
+            }
+
             var package_component_id = package.normalized_component_id;
             if (unique_packages.has_key (package_component_id)) {
                 if (package.origin_score > unique_packages[package_component_id].origin_score) {

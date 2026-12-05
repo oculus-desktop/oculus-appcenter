@@ -22,7 +22,6 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
     private Gtk.ScrolledWindow scrolled;
     private Gtk.Box box;
     private SubcategoryFlowbox free_flowbox;
-    private SubcategoryFlowbox paid_flowbox;
     private SubcategoryFlowbox recently_updated_flowbox;
 
     public CategoryView (AppStream.Category category) {
@@ -32,9 +31,7 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
     construct {
         recently_updated_flowbox = new SubcategoryFlowbox (_("Recently Updated"));
 
-        paid_flowbox = new SubcategoryFlowbox (_("Paid Apps"));
-
-        free_flowbox = new SubcategoryFlowbox (_("Free Apps"));
+        free_flowbox = new SubcategoryFlowbox (_("Apps"));
 
         box = new Gtk.Box (Gtk.Orientation.VERTICAL, 48) {
             margin_top = 12,
@@ -96,16 +93,11 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
             };
 
             var package_list = new GLib.ListStore (typeof (AppCenterCore.Package));
-            var paid_model = new GLib.ListStore (typeof (AppCenterCore.Package));
             var free_model = new GLib.ListStore (typeof (AppCenterCore.Package));
 
             var packages = get_packages.end (res);
             foreach (var package in packages) {
-                if (package.is_native && package.get_payments_key () != null && package.get_suggested_amount () != "0") {
-                    paid_model.insert_sorted (package, package_compare_func);
-                } else {
-                    free_model.insert_sorted (package, package_compare_func);
-                }
+                free_model.insert_sorted (package, package_compare_func);
 
                 package_list.append (package);
             }
@@ -137,11 +129,6 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
             if (recent_model.n_items > 0) {
                 recently_updated_flowbox.bind_model (recent_model);
                 box.append (recently_updated_flowbox);
-            }
-
-            if (paid_model.n_items > 0) {
-                paid_flowbox.bind_model (paid_model);
-                box.append (paid_flowbox);
             }
 
             if (free_model.n_items > 0) {

@@ -29,6 +29,16 @@ public class AppCenterCore.FlatpakPackage : Package {
         );
     }
 
+    public int remote_priority {
+        get {
+            try {
+                return installation.get_remote_by_name (component.get_origin (), null).get_prio ();
+            } catch (Error e) {
+                return 1;
+            }
+        }
+    }
+
     public string remote_title {
         owned get {
             unowned string origin = component.get_origin ();
@@ -504,11 +514,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         var apps = new Gee.TreeSet<AppCenterCore.Package> (compare_packages_by_release_date);
 
         foreach (var package in package_list.values) {
-#if CURATED
-            if (!package.is_native) {
-                continue;
-            }
-#endif
             if (package.is_explicit) {
                 continue;
             }
@@ -517,12 +522,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 continue;
             }
 
-            // Skip our own apps that we ship natively https://github.com/elementary/appcenter/issues/1715
-            if (
-                package.normalized_component_id == "io.elementary.calendar" ||
-                package.normalized_component_id == "io.elementary.mail" ||
-                package.normalized_component_id == "io.elementary.tasks"
-            ) {
+            if (package.is_hidden) {
                 continue;
             }
 
@@ -586,6 +586,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             var packages = get_packages_for_component_id (comp.get_id ());
 
             foreach (var package in packages) {
+                if (package.is_hidden) {
+                    continue;
+                }
+
                 var package_component_id = package.normalized_component_id;
                 if (apps.has_key (package_component_id)) {
                     if (package.origin_score > apps[package_component_id].origin_score) {
@@ -644,6 +648,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         var apps = new Gee.HashMap<string, Package> ();
         foreach (var result in results) {
+            if (result.is_hidden) {
+                continue;
+            }
+
             var result_component_id = result.normalized_component_id;
             if (apps.has_key (result_component_id)) {
                 if (result.origin_score > apps[result_component_id].origin_score) {
@@ -1331,7 +1339,25 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             return false;
         }
 
+        // Apps that Oculus ships natively in the image must not show up as duplicate Flatpaks
+        if (is_shipped_natively (component)) {
+            return false;
+        }
+
         return true;
+    }
+
+    private static bool is_shipped_natively (AppStream.Component component) {
+        var id = Utils.normalize_component_id (component.get_id ());
+        foreach (unowned string dir in new string[] { "/usr/share/metainfo", "/usr/share/appdata" }) {
+            foreach (unowned string suffix in new string[] { ".metainfo.xml", ".appdata.xml" }) {
+                if (FileUtils.test (Path.build_filename (dir, id + suffix), FileTest.EXISTS)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private string generate_package_list_key (bool system, string origin, string bundle_id) {
@@ -2094,7 +2120,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         component.set_name (name, null);
         component.set_id (id);
-        component.set_origin (Package.APPCENTER_PACKAGE_ORIGIN);
+        component.set_origin (Package.OCULUS_PACKAGE_ORIGIN);
 
         var component_box = new AppStream.ComponentBox.simple ();
         try {
