@@ -6,7 +6,7 @@
   <vendor>elementary</vendor>
   <vendor_url>https://elementary.io/</vendor_url>
 
-  <action id="io.elementary.appcenter.repair">
+  <action id="com.oculusdesktop.software.repair">
     <description>Repair software sources</description>
     <message>Authentication is required to repair software sources</message>
     <icon_name>package-x-generic</icon_name>

@@ -182,9 +182,9 @@ public class AppCenterCore.UpdateManager : Object {
                 notification.set_icon (new ThemedIcon ("software-update-available"));
                 notification.set_default_action ("app.show-updates");
 
-                application.send_notification ("io.elementary.appcenter.updates", notification);
+                application.send_notification ("com.oculusdesktop.software.updates", notification);
             } else {
-                application.withdraw_notification ("io.elementary.appcenter.updates");
+                application.withdraw_notification ("com.oculusdesktop.software.updates");
             }
         }
     }

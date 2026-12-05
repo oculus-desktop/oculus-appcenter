@@ -251,7 +251,7 @@ public class AppCenter.App : Gtk.Application {
         Xdp.Parent? parent = active_window != null ? Xdp.parent_new_gtk (active_window) : null;
 
         var command = new GenericArray<weak string> ();
-        command.add ("io.elementary.appcenter");
+        command.add ("com.oculusdesktop.software");
         command.add ("--silent");
 
         try {
@@ -279,13 +279,13 @@ public class AppCenter.App : Gtk.Application {
 
         if (silent) {
             try {
-                registration_id = connection.register_object ("/io/elementary/appcenter", DBusServer.get_default ());
+                registration_id = connection.register_object ("/com/oculusdesktop/software", DBusServer.get_default ());
             } catch (Error e) {
                 warning (e.message);
             }
 
             try {
-                search_provider_id = connection.register_object ("/io/elementary/appcenter/SearchProvider", search_provider);
+                search_provider_id = connection.register_object ("/com/oculusdesktop/software/SearchProvider", search_provider);
             } catch (Error e) {
                 warning (e.message);
             }

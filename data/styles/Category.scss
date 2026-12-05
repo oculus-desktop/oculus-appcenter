@@ -47,8 +47,8 @@
     &.audio {
         background-image:
             -gtk-scaled(
-                url("resource:///io/elementary/appcenter/backgrounds/audio.svg"),
-                url("resource:///io/elementary/appcenter/backgrounds/audio@2x.svg")
+                url("resource:///com/oculusdesktop/software/backgrounds/audio.svg"),
+                url("resource:///com/oculusdesktop/software/backgrounds/audio@2x.svg")
             ),
             linear-gradient(
                 to bottom,
@@ -204,8 +204,8 @@
     &.education {
         background-image:
             -gtk-scaled(
-                url("resource:///io/elementary/appcenter/backgrounds/education.svg"),
-                url("resource:///io/elementary/appcenter/backgrounds/education@2x.svg")
+                url("resource:///com/oculusdesktop/software/backgrounds/education.svg"),
+                url("resource:///com/oculusdesktop/software/backgrounds/education@2x.svg")
             ),
             radial-gradient(
                 circle,
@@ -321,16 +321,16 @@
         label {
             border-image:
                 -gtk-scaled(
-                    url("resource:///io/elementary/appcenter/backgrounds/graphics.svg"),
-                    url("resource:///io/elementary/appcenter/backgrounds/graphics@2x.svg")
+                    url("resource:///com/oculusdesktop/software/backgrounds/graphics.svg"),
+                    url("resource:///com/oculusdesktop/software/backgrounds/graphics@2x.svg")
                 ) 10 10 10 10 / 10px 10px 10px 10px repeat;
             padding: 12px;
 
             &:dir(rtl) {
                 border-image:
                     -gtk-scaled(
-                        url("resource:///io/elementary/appcenter/backgrounds/graphics-rtl.svg"),
-                        url("resource:///io/elementary/appcenter/backgrounds/graphics-rtl@2x.svg")
+                        url("resource:///com/oculusdesktop/software/backgrounds/graphics-rtl.svg"),
+                        url("resource:///com/oculusdesktop/software/backgrounds/graphics-rtl@2x.svg")
                     ) 10 10 10 10 / 10px 10px 10px 10px repeat;
             }
         }
@@ -522,7 +522,7 @@
 
     &.science {
         background-image:
-            url("resource:///io/elementary/appcenter/backgrounds/science.svg"),
+            url("resource:///com/oculusdesktop/software/backgrounds/science.svg"),
             linear-gradient(
                 to bottom,
                 #374044,

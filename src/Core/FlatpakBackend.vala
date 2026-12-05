@@ -354,14 +354,14 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         user_metadata_path = Path.build_filename (
             Environment.get_user_cache_dir (),
-            "io.elementary.appcenter",
+            "com.oculusdesktop.software",
             "flatpak-metadata",
             "user"
         );
 
         system_metadata_path = Path.build_filename (
             Environment.get_user_cache_dir (),
-            "io.elementary.appcenter",
+            "com.oculusdesktop.software",
             "flatpak-metadata",
             "system"
         );

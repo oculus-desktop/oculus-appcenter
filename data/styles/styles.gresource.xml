@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/io/elementary/appcenter">
+  <gresource prefix="/com/oculusdesktop/software">
     <file compressed="true">Application.css</file>
   </gresource>
 </gresources>

@@ -33,21 +33,21 @@ Run `meson build` to configure the build environment. Change to the build direct
     cd build
     ninja
 
-To install, use `ninja install`, then execute with `io.elementary.appcenter`
+To install, use `ninja install`, then execute with `com.oculusdesktop.software`
 
     ninja install
-    io.elementary.appcenter --gapplication-replace
+    com.oculusdesktop.software --gapplication-replace
 
 ## Debugging
 
 See debug messages:
 As specified in the [GLib documentation](https://developer.gnome.org/glib/stable/glib-running.html)
 
-    G_MESSAGES_DEBUG=all io.elementary.appcenter
+    G_MESSAGES_DEBUG=all com.oculusdesktop.software
 
 Load and preview a local AppStream XML metadata file, your local metadata will show up in the featured banner and will also be searchable. Metadata loaded this way will have a `(local)` suffix in it's name.
 
-    io.elementary.appcenter --load-local /path/to/file.appdata.xml
+    com.oculusdesktop.software --load-local /path/to/file.appdata.xml
 
 ## Oculus Desktop fork
 

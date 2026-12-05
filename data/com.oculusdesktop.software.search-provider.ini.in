@@ -1,5 +1,5 @@
 [Shell Search Provider]
 DesktopId=@PROJECT_NAME@.desktop
 BusName=@EXEC_NAME@
-ObjectPath=/io/elementary/appcenter/SearchProvider
+ObjectPath=/com/oculusdesktop/software/SearchProvider
 Version=2

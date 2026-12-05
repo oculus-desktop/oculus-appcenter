@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
-  <gresource prefix="/io/elementary/appcenter/icons">
+  <gresource prefix="/com/oculusdesktop/software/icons">
     <file alias="48x48/categories/appcenter-accessibility-symbolic.svg" compressed="true" preprocess="xml-stripblanks">categories/48/accessibility.svg</file>
     <file alias="48x48/categories/appcenter-audio-symbolic.svg" compressed="true" preprocess="xml-stripblanks">categories/48/audio.svg</file>
     <file alias="48x48/categories/appcenter-games-symbolic.svg" compressed="true" preprocess="xml-stripblanks">categories/48/games.svg</file>
@@ -56,7 +56,7 @@
     <file alias="scalable/categories/oars-illicit-substance-symbolic.svg" compressed="true" preprocess="xml-stripblanks">oars/substance.svg</file>
     <file alias="scalable/categories/oars-violence-symbolic.svg" compressed="true" preprocess="xml-stripblanks">oars/violence.svg</file>
   </gresource>
-  <gresource prefix="/io/elementary/appcenter/backgrounds">
+  <gresource prefix="/com/oculusdesktop/software/backgrounds">
     <file alias="audio.svg" compressed="true" preprocess="xml-stripblanks">audio.svg</file>
     <file alias="audio@2x.svg" compressed="true" preprocess="xml-stripblanks">audio@2x.svg</file>
     <file alias="education.svg" compressed="true" preprocess="xml-stripblanks">education.svg</file>

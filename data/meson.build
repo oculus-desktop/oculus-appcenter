@@ -60,8 +60,8 @@ i18n.merge_file(
 )
 
 i18n.merge_file(
-    input: 'io.elementary.appcenter.policy.in',
-    output: 'io.elementary.appcenter.policy',
+    input: 'com.oculusdesktop.software.policy.in',
+    output: 'com.oculusdesktop.software.policy',
     po_dir: join_paths(meson.project_source_root (), 'po', 'extra'),
     install_dir: join_paths(get_option('datadir'), 'polkit-1', 'actions'),
     install: true
@@ -75,7 +75,7 @@ install_data(
 
 # Install GSettings schemas
 install_data(
-    'io.elementary.appcenter.gschema.xml',
+    'com.oculusdesktop.software.gschema.xml',
     install_dir: join_paths(get_option('datadir'), 'glib-2.0', 'schemas')
 )
 
