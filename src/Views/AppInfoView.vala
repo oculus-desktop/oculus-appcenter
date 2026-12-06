@@ -308,7 +308,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
                 var made_for_oculus = new ContentType (
                     _("Made for Oculus"),
                     _("Curated for Oculus Desktop for security, privacy, and system integration"),
-                    "runtime-oculus-symbolic"
+                    "runtime-oculus"
                 );
 
                 oars_flowbox.append (made_for_oculus);
