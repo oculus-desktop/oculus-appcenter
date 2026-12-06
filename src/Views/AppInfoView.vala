@@ -305,13 +305,13 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
 
 #if CURATED
             if (package.is_native) {
-                var made_for_elementary = new ContentType (
+                var made_for_oculus = new ContentType (
                     _("Made for Oculus"),
                     _("Curated for Oculus Desktop for security, privacy, and system integration"),
-                    "runtime-elementary-symbolic"
+                    "runtime-oculus-symbolic"
                 );
 
-                oars_flowbox.append (made_for_elementary);
+                oars_flowbox.append (made_for_oculus);
             }
 #endif
             const string DEFAULT_LOCALE = "en-US";
