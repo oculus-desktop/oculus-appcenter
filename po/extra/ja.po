@@ -98,10 +98,8 @@ msgstr "OS アップデート機能を“システム設定”に移動"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"他のリポジトリにあるアプリに対してではなく、elementary OS 向けに開発されたア"
-"プリに対してバッジを表示するように修正"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

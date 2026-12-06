@@ -98,9 +98,8 @@ msgstr "OS Updates have moved to System Settings"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

@@ -108,10 +108,8 @@ msgstr "Nowedhyansow KO re wayas dhe Settyansow Kevreyth"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Arwodha appys gwrys rag elementary OS yn le owth arwodha appys a "
-"bellwithvaow erel"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

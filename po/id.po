@@ -636,12 +636,12 @@ msgid_plural "%u ratings"
 msgstr[0] "%u penilaian"
 
 #: src/Views/AppInfoView.vala:285
-msgid "Made for elementary OS"
-msgstr "Dibuat untuk elementary OS"
+msgid "Made for Oculus"
+msgstr ""
 
 #: src/Views/AppInfoView.vala:286
-msgid "Reviewed by elementary for security, privacy, and system integration"
-msgstr "Ditinjau oleh elementary untuk keamanan, privasi, dan integrasi sistem"
+msgid "Curated for Oculus Desktop for security, privacy, and system integration"
+msgstr ""
 
 #: src/Views/AppInfoView.vala:309
 msgid "May Not Be Translated"

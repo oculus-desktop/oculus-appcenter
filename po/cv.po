@@ -583,11 +583,11 @@ msgid_plural "%u ratings"
 msgstr[0] ""
 
 #: src/Views/AppInfoView.vala:285
-msgid "Made for elementary OS"
+msgid "Made for Oculus"
 msgstr ""
 
 #: src/Views/AppInfoView.vala:286
-msgid "Reviewed by elementary for security, privacy, and system integration"
+msgid "Curated for Oculus Desktop for security, privacy, and system integration"
 msgstr ""
 
 #: src/Views/AppInfoView.vala:309

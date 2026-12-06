@@ -100,10 +100,8 @@ msgstr "Οι ενημερώσεις συστήματος μεταφέρθηκα�
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Οι εφαρμογές για το elementary OS πλέον επισημαίνονται έναντι των εφαρμογών "
-"από άλλα αποθετήρια"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

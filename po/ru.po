@@ -638,14 +638,12 @@ msgstr[1] "%u оценки"
 msgstr[2] "%u оценок"
 
 #: src/Views/AppInfoView.vala:285
-msgid "Made for elementary OS"
-msgstr "Сделано для elementary OS"
+msgid "Made for Oculus"
+msgstr ""
 
 #: src/Views/AppInfoView.vala:286
-msgid "Reviewed by elementary for security, privacy, and system integration"
+msgid "Curated for Oculus Desktop for security, privacy, and system integration"
 msgstr ""
-"Проверено elementary на безопасность, конфиденциальность и системную "
-"интеграцию"
 
 #: src/Views/AppInfoView.vala:309
 msgid "May Not Be Translated"

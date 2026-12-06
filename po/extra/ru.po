@@ -101,10 +101,8 @@ msgstr "Обновления ОС перемещены в настройки с�
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Приложения, созданные для elementary OS, теперь выделяются специальным "
-"значком, вместо предупреждения об установке из других источниках"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

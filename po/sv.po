@@ -615,12 +615,12 @@ msgstr[0] "%u betyg"
 msgstr[1] "%u betyg"
 
 #: src/Views/AppInfoView.vala:285
-msgid "Made for elementary OS"
-msgstr "Gjord för elementary OS"
+msgid "Made for Oculus"
+msgstr ""
 
 #: src/Views/AppInfoView.vala:286
-msgid "Reviewed by elementary for security, privacy, and system integration"
-msgstr "Granskad av elementary för säkerhet, integritet och systemintegration"
+msgid "Curated for Oculus Desktop for security, privacy, and system integration"
+msgstr ""
 
 #: src/Views/AppInfoView.vala:309
 msgid "May Not Be Translated"

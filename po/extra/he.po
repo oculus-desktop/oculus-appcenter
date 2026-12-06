@@ -97,10 +97,8 @@ msgstr "עדכוני מערכת ההפעלה עברו להגדרות המערכ�
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"יישומי עיטור שנוצרו עבור elementary OS במקום הוספת עיטורים על יישומים "
-"ממקורות זרים"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

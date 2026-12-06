@@ -96,10 +96,8 @@ msgstr "作業系統更新已移至系統設定"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"在為 elementary OS 量身定做的應用程式上加上標記，而非標記來自其他遠端來源的應"
-"用程式"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

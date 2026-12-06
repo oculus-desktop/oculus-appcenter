@@ -100,10 +100,8 @@ msgstr "Aktualizacje systemu zostały przeniesione do ustawień systemu"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Odznaki przydzielane są teraz aplikacjom stworzonym dla elementary OS "
-"zamiast dla aplikacji z innych repozytoriów"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

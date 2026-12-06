@@ -639,7 +639,7 @@ msgstr[0] "ਉਡੀਕ ਰਿਹੈ"
 msgstr[1] "ਉਡੀਕ ਰਿਹੈ"
 
 #: src/Views/AppInfoView.vala:285
-msgid "Made for elementary OS"
+msgid "Made for Oculus"
 msgstr ""
 
 #: src/Views/AppInfoView.vala:286
@@ -647,10 +647,8 @@ msgstr ""
 #| msgid ""
 #| "“%s” is not curated by elementary and has not been reviewed for security, "
 #| "privacy, or system integration."
-msgid "Reviewed by elementary for security, privacy, and system integration"
+msgid "Curated for Oculus Desktop for security, privacy, and system integration"
 msgstr ""
-"“%s” ਨੂੰ ਐਲੀਮੈਂਟਰੀ ਨੇ ਸੰਵਾਰਿਆ ਨਹੀਂ ਹੈ ਅਤੇ ਨਾ ਹੀ ਸੁਰੱਖਿਆ, ਪਰਦੇਦਾਰੀ ਜਾਂ ਸਿਸਟਮ ਅਨੁਕੂਲਤਾ ਵੇਖਣ ਲਈ "
-"ਇਸਦਾ ਮੁਆਇਨਾ ਕੀਤੈ।"
 
 #: src/Views/AppInfoView.vala:309
 #, fuzzy

@@ -99,10 +99,8 @@ msgstr "A rendszerfrissítések átköltöztek a Rendszerbeállításokba"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Az elementary OS-hez készített alkalmazások jelvényezése ahelyett, hogy a "
-"más kiszolgálókból származó alkalmazások lennének jelvényezve"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"

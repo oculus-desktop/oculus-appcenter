@@ -99,10 +99,8 @@ msgstr "Pembaruan OS telah dipindahkan ke Pengaturan Sistem"
 
 #: data/appcenter.metainfo.xml.in:196
 msgid ""
-"Badge apps made for elementary OS instead of badging apps from other remotes"
+"Badge apps made for Oculus Desktop instead of badging apps from other remotes"
 msgstr ""
-"Beri lencana pada aplikasi yang dibuat untuk elementary OS, bukan pada "
-"aplikasi dari remote lain"
 
 #: data/appcenter.metainfo.xml.in:220
 msgid "Warn when apps use legacy Autostart, Notifications"
