@@ -667,15 +667,19 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
     public Package? get_package_for_component_id (string id) {
         var suffixed_id = id + ".desktop";
+        Package? best = null;
         foreach (var package in package_list.values) {
-            if (package.component.id == id) {
-                return package;
-            } else if (package.component.id == suffixed_id) {
-                return package;
+            if (package.component.id != id && package.component.id != suffixed_id) {
+                continue;
+            }
+
+            // The same app can come from several sources: prefer the installed one, then Oculus Apps
+            if (best == null || package.origin_score > best.origin_score) {
+                best = package;
             }
         }
 
-        return null;
+        return best;
     }
 
     public Gee.Collection<Package> get_packages_for_component_id (string id) {

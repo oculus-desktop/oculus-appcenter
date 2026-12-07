@@ -91,11 +91,30 @@ public class AppCenter.App : Gtk.Application {
         if (package != null) {
             main_window.show_package (package);
         } else {
-            info (_("Specified link '%s' could not be found, searching instead").printf (link));
-            string? search_term = Uri.unescape_string (link);
-            if (search_term != null) {
-                main_window.search (search_term);
-            }
+            open_after_refresh.begin (main_window, link);
+        }
+    }
+
+    // A link can name an app published after the local app list was last downloaded (for example one clicked
+    // in the website's App Catalog), so refresh the list once before giving up and searching.
+    private async void open_after_refresh (MainWindow main_window, string link) {
+        unowned var backend = AppCenterCore.FlatpakBackend.get_default ();
+        try {
+            yield backend.refresh_cache (null);
+        } catch (Error e) {
+            warning ("Unable to refresh the app list for link '%s': %s", link, e.message);
+        }
+
+        var package = backend.get_package_for_component_id (link);
+        if (package != null) {
+            main_window.show_package (package);
+            return;
+        }
+
+        info (_("Specified link '%s' could not be found, searching instead").printf (link));
+        string? search_term = Uri.unescape_string (link);
+        if (search_term != null) {
+            main_window.search (search_term);
         }
     }
 
