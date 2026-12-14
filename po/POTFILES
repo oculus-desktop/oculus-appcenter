@@ -3,6 +3,7 @@ src/MainWindow.vala
 src/Utils.vala
 src/Core/CategoryManager.vala
 src/Core/ChangeInformation.vala
+src/Core/Family.vala
 src/Core/FlatpakBackend.vala
 src/Core/Job.vala
 src/Core/Package.vala

@@ -98,10 +98,13 @@ public class AppCenter.ActionStack : Gtk.Box {
         package.notify["state"].connect (on_package_state_changed);
         update_action ();
 
+        var family_id = AppCenterCore.Family.get_default ().changed.connect (on_package_state_changed);
+
         destroy.connect (() => {
             if (state_source > 0) {
                 GLib.Source.remove (state_source);
             }
+            AppCenterCore.Family.get_default ().disconnect (family_id);
         });
     }
 
@@ -127,10 +130,17 @@ public class AppCenter.ActionStack : Gtk.Box {
         switch (package.state) {
             case AppCenterCore.Package.State.NOT_INSTALLED:
                 action_button.free_string = _("Install");
-
-                if (package.component.get_id () in App.settings.get_strv ("paid-apps")) {
-                    action_button.amount = 0;
+                action_button.sensitive = true;
+                unowned var family = AppCenterCore.Family.get_default ();
+                if (family.supervised) {
+                    var waiting = family.state_of (app_ref ()) == "waiting";
+                    action_button.free_string = waiting ? _("Asked") : _("Ask to Install");
+                    action_button.sensitive = !waiting;
+                    action_button.tooltip_text = waiting ? _("Waiting for a parent") : null;
                 }
+
+                // Setting the price (none) is what puts the label on the button
+                action_button.amount = 0;
 
                 action_button_revealer.reveal_child = !package.is_runtime_updates;
                 open_button_revealer.reveal_child = false;
@@ -187,8 +197,31 @@ public class AppCenter.ActionStack : Gtk.Box {
                     fail_dialog.present ();
                 }
             }
+        } else if (AppCenterCore.Family.get_default ().supervised) {
+            yield ask_parent ();
         } else {
             yield package.install ();
+        }
+    }
+
+    private string app_ref () {
+        unowned var bundle = package.component.get_bundle (AppStream.BundleKind.FLATPAK);
+        return bundle != null ? bundle.get_id () : "";
+    }
+
+    private async void ask_parent () {
+        try {
+            yield AppCenterCore.Family.get_default ().ask (app_ref (), package.component.get_origin ());
+        } catch (Error e) {
+            DBusError.strip_remote_error (e);
+            var dialog = new Granite.MessageDialog (
+                _("Could not ask a parent"), e.message, new ThemedIcon ("dialog-warning"), Gtk.ButtonsType.CLOSE
+            ) {
+                modal = true,
+                transient_for = (Gtk.Window) get_root ()
+            };
+            dialog.response.connect (dialog.destroy);
+            dialog.present ();
         }
     }
 }

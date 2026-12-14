@@ -9,6 +9,7 @@ appcenter_files = files(
     'Core/ChangeInformation.vala',
     'Core' / 'Component.vala',
     'Core' / 'ComponentStore.vala',
+    'Core/Family.vala',
     'Core/FlatpakBackend.vala',
     'Core/HttpClient.vala',
     'Core/Job.vala',
