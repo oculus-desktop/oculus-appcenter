@@ -7,6 +7,7 @@
 private interface AppCenterCore.FamilyService : Object {
     public signal void requests_changed ();
     public abstract async bool can_ask () throws GLib.Error;
+    public abstract async HashTable<string, string> get_age_filter () throws GLib.Error;
     public abstract async void ask_install (string app_ref, string remote) throws GLib.Error;
     public abstract async string get_requests () throws GLib.Error;
 }
@@ -18,6 +19,8 @@ public class AppCenterCore.Family : Object {
     public signal void changed ();
 
     public bool supervised { get; private set; default = false; }
+    /* The account's age rating limit as OARS values, empty without one */
+    private HashTable<string, string> age_filter = new HashTable<string, string> (str_hash, str_equal);
 
     private FamilyService? service = null;
     private HashTable<string, string> states = new HashTable<string, string> (str_hash, str_equal);
@@ -53,6 +56,7 @@ public class AppCenterCore.Family : Object {
     private async void update () {
         try {
             supervised = yield service.can_ask ();
+            age_filter = yield service.get_age_filter ();
             var parser = new Json.Parser ();
             parser.load_from_data (yield service.get_requests ());
             var found = new HashTable<string, string> (str_hash, str_equal);
@@ -67,6 +71,21 @@ public class AppCenterCore.Family : Object {
             debug ("Could not read the requests: %s", e.message);
         }
         changed ();
+    }
+
+    /* Whether any of an app's content is stronger than the account's age rating limit allows */
+    public bool is_above_age_limit (AppStream.Component component) {
+        unowned var rating = component.get_content_rating ("oars-1.1") ?? component.get_content_rating ("oars-1.0");
+        if (rating == null) {
+            return false;
+        }
+        foreach (unowned var id in rating.get_rating_ids ()) {
+            unowned var allowed = age_filter[id];
+            if (allowed != null && rating.get_value (id) > AppStream.ContentRatingValue.from_string (allowed)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* "" if the app has not been asked for, else "waiting", "approved", "done", "declined" or "failed" */

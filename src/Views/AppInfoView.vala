@@ -43,6 +43,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
     private ArrowButton screenshot_previous;
     private Gtk.FlowBox oars_flowbox;
     private Gtk.Revealer oars_flowbox_revealer;
+    private ContentType? age_limit_warning = null;
     private Gtk.Revealer uninstall_button_revealer;
     private Gtk.Revealer hide_button_revealer;
 
@@ -720,6 +721,10 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
            title_revealer.reveal_child = scrolled.vadjustment.value > header.get_height ();
         });
 
+        // The limit comes from a service, which may answer after this page is built
+        AppCenterCore.Family.get_default ().changed.connect (show_age_limit);
+        show_age_limit ();
+
         if (oars_flowbox.get_first_child () != null) {
             oars_flowbox_revealer.reveal_child = true;
         }
@@ -741,6 +746,23 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         uninstall_button.clicked.connect (() => uninstall_clicked.begin ());
 
         realize.connect (load_more_content);
+    }
+
+    private void show_age_limit () {
+        unowned var family = AppCenterCore.Family.get_default ();
+        var above = family.supervised && family.is_above_age_limit (package.component);
+        if (above && age_limit_warning == null) {
+            age_limit_warning = new ContentType (
+                _("Above Your Age Limit"),
+                _("A parent decides whether you can have this app"),
+                "dialog-warning-symbolic"
+            );
+            oars_flowbox.prepend (age_limit_warning);
+            oars_flowbox_revealer.reveal_child = true;
+        } else if (!above && age_limit_warning != null) {
+            oars_flowbox.remove (age_limit_warning);
+            age_limit_warning = null;
+        }
     }
 
     private void on_package_state_changed () {
