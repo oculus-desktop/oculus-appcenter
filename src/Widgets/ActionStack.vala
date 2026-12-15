@@ -209,7 +209,36 @@ public class AppCenter.ActionStack : Gtk.Box {
         return bundle != null ? bundle.get_id () : "";
     }
 
+    /* Before asking for an app that can get round the website filter: what that means, and that the parent is told */
+    private async bool confirm_filter_bypass () {
+        var dialog = new Granite.MessageDialog (
+            _("%s Can Get Around Website Limits").printf (package.name),
+            _("Website blocking works in this app, but someone who uses the command line or types a website's number address can get around it. Your parent will see this warning when you ask."),
+            new ThemedIcon ("dialog-warning"),
+            Gtk.ButtonsType.CANCEL
+        ) {
+            modal = true,
+            transient_for = (Gtk.Window) get_root ()
+        };
+        dialog.add_button (_("Ask Anyway"), Gtk.ResponseType.ACCEPT);
+
+        var accepted = false;
+        dialog.response.connect ((response) => {
+            accepted = response == Gtk.ResponseType.ACCEPT;
+            dialog.destroy ();
+            confirm_filter_bypass.callback ();
+        });
+        dialog.present ();
+        yield;
+        return accepted;
+    }
+
     private async void ask_parent () {
+        var family = AppCenterCore.Family.get_default ();
+        if (family.bypasses_website_filter (package.component) && !(yield confirm_filter_bypass ())) {
+            return;
+        }
+
         try {
             yield AppCenterCore.Family.get_default ().ask (app_ref (), package.component.get_origin ());
         } catch (Error e) {

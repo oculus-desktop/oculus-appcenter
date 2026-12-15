@@ -73,6 +73,12 @@ public class AppCenterCore.Family : Object {
         changed ();
     }
 
+    /* Whether an app can get round the account's website filter (a browser with its own DNS settings). The Oculus remote
+     * says so in the app's AppStream data. */
+    public bool bypasses_website_filter (AppStream.Component component) {
+        return component.get_custom_value ("com.oculusdesktop.bypasses-parental-controls") != null;
+    }
+
     /* Whether any of an app's content is stronger than the account's age rating limit allows */
     public bool is_above_age_limit (AppStream.Component component) {
         unowned var rating = component.get_content_rating ("oars-1.1") ?? component.get_content_rating ("oars-1.0");

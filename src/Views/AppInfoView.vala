@@ -44,6 +44,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
     private Gtk.FlowBox oars_flowbox;
     private Gtk.Revealer oars_flowbox_revealer;
     private ContentType? age_limit_warning = null;
+    private Gtk.Revealer filter_warning_revealer;
     private Gtk.Revealer uninstall_button_revealer;
     private Gtk.Revealer hide_button_revealer;
 
@@ -646,7 +647,47 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
             xalign = 0
         };
 
+        // For an account a parent supervises: an app that can get round the website filter says so before anything else
+        var filter_warning_icon = new Gtk.Image.from_icon_name ("dialog-warning") {
+            icon_size = LARGE,
+            valign = START
+        };
+
+        var filter_warning_title = new Granite.HeaderLabel (_("Can Get Around Website Limits")) {
+            size = H3
+        };
+
+        var filter_warning_text = new Gtk.Label (
+            _("Website blocking works in this app, but someone who uses the command line or types a website's number address can get around it. A parent decides whether you can have it.")
+        ) {
+            wrap = true,
+            width_request = 1,
+            xalign = 0
+        };
+
+        var filter_warning_box = new Gtk.Box (VERTICAL, 3);
+        filter_warning_box.append (filter_warning_title);
+        filter_warning_box.append (filter_warning_text);
+
+        var filter_warning_content = new Gtk.Box (HORIZONTAL, 12) {
+            margin_top = 12,
+            margin_bottom = 12,
+            margin_start = 12,
+            margin_end = 12
+        };
+        filter_warning_content.append (filter_warning_icon);
+        filter_warning_content.append (filter_warning_box);
+
+        var filter_warning = new Gtk.Box (VERTICAL, 0);
+        filter_warning.append (filter_warning_content);
+        filter_warning.add_css_class (Granite.CssClass.CARD);
+
+        filter_warning_revealer = new Gtk.Revealer () {
+            child = filter_warning
+        };
+
         var content_box = new Gtk.Box (VERTICAL, 24);
+        content_box.append (filter_warning_revealer);
         content_box.append (app_description);
         content_box.add_css_class ("content-box");
 
@@ -723,7 +764,9 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
 
         // The limit comes from a service, which may answer after this page is built
         AppCenterCore.Family.get_default ().changed.connect (show_age_limit);
+        AppCenterCore.Family.get_default ().changed.connect (show_filter_warning);
         show_age_limit ();
+        show_filter_warning ();
 
         if (oars_flowbox.get_first_child () != null) {
             oars_flowbox_revealer.reveal_child = true;
@@ -746,6 +789,11 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         uninstall_button.clicked.connect (() => uninstall_clicked.begin ());
 
         realize.connect (load_more_content);
+    }
+
+    private void show_filter_warning () {
+        unowned var family = AppCenterCore.Family.get_default ();
+        filter_warning_revealer.reveal_child = family.supervised && family.bypasses_website_filter (package.component);
     }
 
     private void show_age_limit () {
