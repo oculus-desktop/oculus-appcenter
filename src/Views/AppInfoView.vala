@@ -307,13 +307,21 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
 
 #if CURATED
             if (package.is_native) {
-                var made_for_oculus = new ContentType (
-                    _("Made for Oculus"),
-                    _("Curated for Oculus Desktop for security, privacy, and system integration"),
-                    "runtime-oculus"
-                );
-
-                oars_flowbox.append (made_for_oculus);
+                // Apps that don't use the system toolkit (Electron apps, for example) are curated too, but they
+                // aren't built for the desktop: the remote marks them
+                if (package_component.get_custom_value ("com.oculusdesktop.works-on-oculus") != null) {
+                    oars_flowbox.append (new ContentType (
+                        _("Works on Oculus"),
+                        _("Curated for Oculus Desktop for security and privacy, but it doesn't use the system toolkit, so it may look and behave differently"),
+                        "runtime-oculus-works"
+                    ));
+                } else {
+                    oars_flowbox.append (new ContentType (
+                        _("Made for Oculus"),
+                        _("Curated for Oculus Desktop for security, privacy, and system integration"),
+                        "runtime-oculus"
+                    ));
+                }
             }
 #endif
             const string DEFAULT_LOCALE = "en-US";
