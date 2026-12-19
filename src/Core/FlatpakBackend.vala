@@ -852,6 +852,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 transaction.add_install (origin, bundle_id, null);
             }
 
+            follow_renames (transaction);
+
             transaction.add_new_remote.connect ((reason, from_id, remote_name, url) => {
                 if (reason == Flatpak.TransactionRemoteReason.RUNTIME_DEPS) {
                     added_remotes.add (url);
@@ -1250,6 +1252,101 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         }
     }
 
+    // Installable refs their remote marks as renamed ("end-of-life rebase"), as package list keys
+    private static Gee.HashSet<string> get_renamed_keys (Flatpak.Installation? installation) {
+        var keys = new Gee.HashSet<string> ();
+        if (installation == null) {
+            return keys;
+        }
+
+        try {
+            installation.list_remotes ().foreach ((remote) => {
+                if (remote.get_disabled ()) {
+                    return;
+                }
+
+                try {
+                    var refs = installation.list_remote_refs_sync_full (remote.get_name (), Flatpak.QueryFlags.ONLY_CACHED);
+                    refs.foreach ((remote_ref) => {
+                        if (remote_ref.get_eol_rebase () != null) {
+                            keys.add (generate_package_list_key (
+                                installation == system_installation, remote.get_name (), remote_ref.format_ref ()
+                            ));
+                        }
+                    });
+                } catch (Error e) {
+                    debug ("No cached refs for remote %s: %s", remote.get_name (), e.message);
+                }
+            });
+        } catch (Error e) {
+            warning ("Unable to list flatpak remotes: %s", e.message);
+        }
+
+        return keys;
+    }
+
+    private static Gee.HashSet<string> get_installed_keys (Flatpak.Installation? installation) {
+        var keys = new Gee.HashSet<string> ();
+        if (installation == null) {
+            return keys;
+        }
+
+        try {
+            installation.list_installed_refs ().foreach ((installed_ref) => {
+                keys.add (generate_package_list_key (
+                    installation == system_installation, installed_ref.origin, installed_ref.format_ref ()
+                ));
+            });
+        } catch (Error e) {
+            warning ("Unable to list installed flatpaks: %s", e.message);
+        }
+
+        return keys;
+    }
+
+    // A renamed app is only listed while it is still installed; otherwise it would sit next to its replacement
+    private static Gee.HashSet<string> get_superseded_keys (Flatpak.Installation? installation) {
+        var keys = get_renamed_keys (installation);
+        keys.remove_all (get_installed_keys (installation));
+        return keys;
+    }
+
+    // Not in the flatpak vapi. Removes old_ref only once rebased_to_ref is installed
+    [CCode (cname = "flatpak_transaction_add_rebase_and_uninstall", cheader_filename = "flatpak.h")]
+    private static extern bool add_rebase_and_uninstall (
+        Flatpak.Transaction transaction,
+        string remote,
+        string rebased_to_ref,
+        string old_ref,
+        [CCode (array_length = false, array_null_terminated = true)] string[]? subpaths,
+        [CCode (array_length = false, array_null_terminated = true)] string[] previous_ids
+    ) throws GLib.Error;
+
+    // Ends the end-of-life message of renames whose saved data the new app can't use (flatpak-remote's gen-index.py)
+    private const string KEEP_DATA_MARK = "(saved data is not carried over)";
+
+    // Accept a rename during a transaction: install the replacement, move the app's data if marked so, remove the old app
+    private static void follow_renames (Flatpak.Transaction transaction) {
+        transaction.end_of_lifed_with_rebase.connect ((sender, remote, @ref, reason, rebased_to_ref, previous_ids) => {
+            if (!@ref.has_prefix ("app/")) {
+                return false;
+            }
+
+            // Flatpak moves the data of the "previous IDs" to the new app
+            var keep_data = reason != null && reason.has_suffix (KEEP_DATA_MARK);
+            var no_ids = new string[0];
+
+            try {
+                add_rebase_and_uninstall (sender, remote, rebased_to_ref, @ref, null, keep_data ? no_ids : previous_ids);
+            } catch (Error e) {
+                warning ("Unable to move %s to %s: %s", @ref, rebased_to_ref, e.message);
+                return false;
+            }
+
+            return true;
+        });
+    }
+
     private void reload_appstream_pool () {
         var new_package_list = new Gee.HashMap<string, Package> ();
 
@@ -1262,6 +1359,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         } catch (Error e) {
             warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
         } finally {
+            var superseded = get_superseded_keys (user_installation);
             user_appstream_pool.get_components ().as_array ().foreach ((comp) => {
                 if (!validate (comp)) {
                     return;
@@ -1270,6 +1368,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
                 if (bundle != null) {
                     var key = generate_package_list_key (false, comp.get_origin (), bundle.get_id ());
+                    if (key in superseded) {
+                        return;
+                    }
+
                     var package = package_list[key];
                     if (package != null) {
                         package.replace_component (comp);
@@ -1291,6 +1393,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         } catch (Error e) {
             warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
         } finally {
+            var superseded = get_superseded_keys (system_installation);
             system_appstream_pool.get_components ().as_array ().foreach ((comp) => {
                 if (!validate (comp)) {
                     return;
@@ -1299,6 +1402,10 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
                 if (bundle != null) {
                     var key = generate_package_list_key (true, comp.get_origin (), bundle.get_id ());
+                    if (key in superseded) {
+                        return;
+                    }
+
                     var package = package_list[key];
                     if (package != null) {
                         package.replace_component (comp);
@@ -1364,7 +1471,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         return false;
     }
 
-    private string generate_package_list_key (bool system, string origin, string bundle_id) {
+    private static string generate_package_list_key (bool system, string origin, string bundle_id) {
         unowned string installation = system ? "system" : "user";
         return "%s/%s/%s".printf (installation, origin, bundle_id);
     }
@@ -1832,9 +1939,11 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             transactions++;
         }
 
+        bool renamed = false;
+
         if (run_system) {
             try {
-                run_updates_transaction (true, system_updates, change_info, cancellable);
+                renamed = run_updates_transaction (true, system_updates, change_info, cancellable);
             } catch (Error e) {
                 job.error = e;
                 job.results_ready ();
@@ -1844,7 +1953,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         if (run_user) {
             try {
-                run_updates_transaction (false, user_updates, change_info, cancellable);
+                renamed = run_updates_transaction (false, user_updates, change_info, cancellable) || renamed;
             } catch (Error e) {
                 job.error = e;
                 job.results_ready ();
@@ -1852,10 +1961,20 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             }
         }
 
+        // Drop the old app from the catalog and show its replacement as installed
+        if (renamed) {
+            reload_appstream_pool ();
+            Idle.add (() => {
+                reload_installed_packages ();
+                return Source.REMOVE;
+            });
+        }
+
         job.results_ready ();
     }
 
-    private void run_updates_transaction (bool system, string[] ids, ChangeInformation? change_info, Cancellable? cancellable) throws GLib.Error {
+    // Returns whether an app was moved to a new ID
+    private bool run_updates_transaction (bool system, string[] ids, ChangeInformation? change_info, Cancellable? cancellable) throws GLib.Error {
         Flatpak.Transaction transaction;
         try {
             if (system) {
@@ -1905,6 +2024,14 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             return false;
         });
 
+        follow_renames (transaction);
+        var renamed = false;
+        transaction.operation_done.connect ((operation) => {
+            if (operation.get_operation_type () == Flatpak.TransactionOperationType.UNINSTALL) {
+                renamed = true;
+            }
+        });
+
         transaction.ready.connect (() => {
             total_operations = transaction.get_operations ().length ();
             return true;
@@ -1913,6 +2040,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         current_operation = 0;
 
         transaction.run (cancellable);
+
+        return renamed;
     }
 
     public async void update_package (Package package, ChangeInformation change_info) throws GLib.Error {
@@ -1972,6 +2101,16 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 job.result.take_object ((owned) updatable_ids);
                 job.results_ready ();
                 return;
+            }
+        }
+
+        // A renamed app may have nothing new under its old ID, but it still has to move
+        foreach (unowned var installation in new Flatpak.Installation?[] { user_installation, system_installation }) {
+            var installed = get_installed_keys (installation);
+            foreach (var key in get_renamed_keys (installation)) {
+                if (key in installed && !(key in updatable_ids) && key.contains ("/app/")) {
+                    updatable_ids.add (key);
+                }
             }
         }
 
