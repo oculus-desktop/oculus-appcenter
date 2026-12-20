@@ -201,7 +201,17 @@ public class AppCenterCore.UpdateManager : Object {
                 var package = (Package) updates.get_item (i);
                 if (!package.should_pay) {
                     debug ("Update: %s", package.name);
-                    yield package.update ();
+                    try {
+                        yield package.update ();
+                    } catch (IOError.CANCELLED e) {
+                        throw e;
+                    } catch (Error e) {
+                        if ((yield AppAccess.held (package)) == null) {
+                            throw e;
+                        }
+                        // Never asked from here: this also runs by itself. The others still update.
+                        notify_held (package);
+                    }
                 }
             }
         } catch (IOError.CANCELLED e) {
@@ -215,6 +225,16 @@ public class AppCenterCore.UpdateManager : Object {
         } finally {
             updating_all = false;
         }
+    }
+
+    private void notify_held (Package package) {
+        var notification = new Notification (_("Update Needs Your Approval"));
+        notification.set_body (_("%s asks for more access. Open it in Software and choose Review.").printf (package.name));
+        notification.set_icon (new ThemedIcon ("software-update-available"));
+        notification.set_default_action ("app.show-updates");
+        Application.get_default ().send_notification (
+            "com.oculusdesktop.software.held.%s".printf (package.normalized_component_id), notification
+        );
     }
 
     private static GLib.Once<UpdateManager> instance;

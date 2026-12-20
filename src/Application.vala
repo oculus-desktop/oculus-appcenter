@@ -327,12 +327,25 @@ public class AppCenter.App : Gtk.Application {
         base.dbus_unregister (connection, object_path);
     }
 
+    /* An install that Flatpak held back for approval is asked about, then run again; anything else failed */
+    private async void offer_access_or_fail (AppCenterCore.Package package, string message) {
+        if (yield ApproveAccessDialog.offer (package, active_window)) {
+            try {
+                yield package.install ();
+            } catch (Error e) {
+                debug ("Already reported: %s", e.message);
+            }
+        } else if ((yield AppCenterCore.AppAccess.held (package)) == null) {
+            var dialog = new InstallFailDialog (package, message);
+            dialog.present ();
+        }
+    }
+
     private void on_operation_finished (AppCenterCore.Package package, AppCenterCore.Package.State state, Error? error) {
         if (error != null && !error.matches (IOError.quark (), GLib.IOError.CANCELLED)) {
             switch (state) {
                 case INSTALLING:
-                    var dialog = new InstallFailDialog (package, (owned) error.message);
-                    dialog.present ();
+                    offer_access_or_fail.begin (package, error.message);
                     break;
                 case REMOVING:
                     var dialog = new UninstallFailDialog (package, (owned) error.message);

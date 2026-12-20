@@ -699,6 +699,18 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         content_box.append (app_description);
         content_box.add_css_class ("content-box");
 
+        var access_facts = package.component.get_custom_value (AppCenterCore.AppAccess.APPSTREAM_KEY);
+        if (access_facts != null) {
+            try {
+                var access_box = new Gtk.Box (VERTICAL, 12);
+                access_box.append (new Granite.HeaderLabel (_("System Access")));
+                access_box.append (new Widgets.AccessList (AppCenterCore.AppAccess.describe (access_facts)));
+                content_box.append (access_box);
+            } catch (Error e) {
+                warning ("Could not read the system access of %s: %s", package.name, e.message);
+            }
+        }
+
         var newest_release = package.get_newest_release ();
         if (newest_release != null) {
             var whats_new_label = new Granite.HeaderLabel (_("What's New"));

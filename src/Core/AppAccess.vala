@@ -1,0 +1,182 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2026 Oculus Desktop
+ */
+
+/* What an app that installs services on the computer may do (oculus-app-services). The facts are worked out from the
+ * app's signed policy, so apart from the policies' descriptions an app cannot choose the words. */
+namespace AppCenterCore.AppAccess {
+    public const string APPSTREAM_KEY = "com.oculusdesktop.services";
+
+    private const string NAME = "com.oculusdesktop.AppServices";
+    private const string OBJECT = "/com/oculusdesktop/AppServices";
+
+    public class Item : Object {
+        public string icon { get; construct; }
+        public string title { get; construct; }
+        public string detail { get; construct; }
+        /* "new" or "changed" in an update, else "" */
+        public string changed { get; construct; }
+
+        public Item (string icon, string title, string detail = "", string changed = "") {
+            Object (icon: icon, title: title, detail: detail, changed: changed);
+        }
+    }
+
+    /* A version that Flatpak is holding back until someone allows what it asks for */
+    public class Held : Object {
+        public string app_id;
+        public string facts;
+    }
+
+    private string[] strings (Json.Object object, string member) {
+        string[] result = {};
+        if (object.has_member (member)) {
+            foreach (unowned var node in object.get_array_member (member).get_elements ()) {
+                result += node.get_string () ?? "";
+            }
+        }
+        return result;
+    }
+
+    private Json.Object[] objects (Json.Object object, string member) {
+        Json.Object[] result = {};
+        if (object.has_member (member)) {
+            foreach (unowned var node in object.get_array_member (member).get_elements ()) {
+                result += node.get_object ();
+            }
+        }
+        return result;
+    }
+
+    private string when_it_runs (string[] activation) {
+        string[] words = {};
+        foreach (unowned var kind in activation) {
+            switch (kind) {
+                case "persistent":
+                    words += _("Always running");
+                    break;
+                case "dbus":
+                    words += _("Started when the app needs it");
+                    break;
+                case "socket":
+                    words += _("Started by a connection");
+                    break;
+                case "timer":
+                    words += _("Runs on a schedule");
+                    break;
+            }
+        }
+        return string.joinv (" · ", words);
+    }
+
+    /* A policy's description in the reader's language, where the app has one */
+    private string description (Json.Object policy) {
+        if (policy.has_member ("translations")) {
+            var translations = policy.get_object_member ("translations");
+            foreach (unowned var language in Intl.get_language_names ()) {
+                if (translations.has_member (language)) {
+                    return translations.get_string_member (language) ?? "";
+                }
+            }
+        }
+        return policy.get_string_member ("description") ?? "";
+    }
+
+    private string changed (Json.Object? object, string member = "changed") {
+        return object != null && object.has_member (member) ? object.get_string_member (member) : "";
+    }
+
+    /* The warnings first */
+    public Item[] describe (string facts_json) throws Error {
+        var parser = new Json.Parser ();
+        parser.load_from_data (facts_json);
+        var facts = parser.get_root ().get_object ();
+
+        var lines = facts.has_member ("changed") ? facts.get_object_member ("changed") : null;
+        Item[] items = {};
+        if (facts.get_boolean_member ("root-helper")) {
+            items += new Item ("dialog-warning-symbolic", _("Runs its own program as administrator"),
+                               _("It can change anything on this computer"), changed (lines, "root-helper"));
+        }
+        var commands = strings (facts, "commands");
+        if (commands.length > 0) {
+            items += new Item ("dialog-warning-symbolic", _("Runs system commands as administrator"),
+                               string.joinv ("\n", commands), changed (lines, "commands"));
+        }
+        if (facts.get_boolean_member ("host-mounts")) {
+            items += new Item ("dialog-warning-symbolic", _("Can attach folders and disks that other apps see"), "",
+                               changed (lines, "host-mounts"));
+        }
+        foreach (unowned var policy in objects (facts, "policies")) {
+            var asks = policy.get_string_member ("auth") == "yes" ? "" : _("Asks for a password first");
+            items += new Item ("security-high-symbolic", description (policy), asks, changed (policy));
+        }
+        foreach (unowned var service in objects (facts, "services")) {
+            string[] detail = { when_it_runs (strings (service, "activation")) };
+            if (service.get_boolean_member ("network")) {
+                detail += _("Uses the network");
+            }
+            var listen = strings (service, "listen");
+            if (listen.length > 0) {
+                detail += _("Accepts connections on %s").printf (string.joinv (", ", listen));
+            }
+            var home = service.get_string_member ("home");
+            if (home != "none") {
+                detail += home == "read-only" ? _("Can read your files") : _("Can read and change your files");
+            }
+            if (service.has_member ("open-schedule") && service.get_boolean_member ("open-schedule")) {
+                detail += _("Its schedule can be changed without an administrator");
+            }
+            var system = service.get_boolean_member ("system");
+            items += new Item (
+                "system-run-symbolic",
+                system ? _("Background service for the whole computer") : _("Background service, running as you"),
+                string.joinv (" · ", detail),
+                changed (service)
+            );
+        }
+        return items;
+    }
+
+    /* The app ID in a ref such as app/com.example.App/x86_64/stable */
+    private string? app_id (Package package) {
+        unowned var bundle = package.component.get_bundle (AppStream.BundleKind.FLATPAK);
+        if (bundle == null) {
+            return null;
+        }
+        var parts = bundle.get_id ().split ("/");
+        return parts.length == 4 && parts[0] == "app" ? parts[1] : null;
+    }
+
+    /* Non-null when an install or update of `package` is waiting for an answer. Anything else, including a computer
+     * without the service, is not. */
+    public async Held? held (Package package) {
+        var id = app_id (package);
+        if (id == null) {
+            return null;
+        }
+        try {
+            var bus = yield Bus.get (BusType.SYSTEM);
+            var reply = yield bus.call (NAME, OBJECT, NAME, "Review", new Variant ("(s)", id),
+                                        new VariantType ("(sasas)"), DBusCallFlags.NONE, -1);
+            if (reply.get_child_value (1).n_children () == 0 && reply.get_child_value (2).n_children () == 0) {
+                return null;
+            }
+            return new Held () { app_id = id, facts = reply.get_child_value (0).get_string () };
+        } catch (Error e) {
+            debug ("No access to review for %s: %s", id, e.message);
+            return null;
+        }
+    }
+
+    /* Allows exactly what `held` showed; polkit asks for the password */
+    public async void approve (Held held) throws Error {
+        var parser = new Json.Parser ();
+        parser.load_from_data (held.facts);
+        var digest = parser.get_root ().get_object ().get_string_member ("digest");
+        var bus = yield Bus.get (BusType.SYSTEM);
+        yield bus.call (NAME, OBJECT, NAME, "Approve", new Variant ("(ss)", held.app_id, digest), null,
+                        DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION, int.MAX);
+    }
+}

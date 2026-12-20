@@ -149,6 +149,9 @@ public class AppCenter.ActionStack : Gtk.Box {
             case AppCenterCore.Package.State.INSTALLED:
                 action_button_revealer.reveal_child = package.should_pay && updates_view;
                 open_button_revealer.reveal_child = show_open && package.get_can_launch ();
+                action_button.tooltip_text = null;
+                action_button.sensitive = true;
+                mark_unallowed.begin ();
                 break;
             case AppCenterCore.Package.State.UPDATE_AVAILABLE:
                 action_button.free_string = _("Update");
@@ -159,6 +162,9 @@ public class AppCenter.ActionStack : Gtk.Box {
 
                 action_button_revealer.reveal_child = true;
                 open_button_revealer.reveal_child = false;
+                action_button.tooltip_text = null;
+                action_button.sensitive = true;
+                mark_held.begin ();
 
                 break;
             case AppCenterCore.Package.State.INSTALLING:
@@ -174,6 +180,42 @@ public class AppCenter.ActionStack : Gtk.Box {
         }
     }
 
+    /* An update Flatpak is holding back says so, and the button leads to what it asks for */
+    private async void mark_held () {
+        if ((yield AppCenterCore.AppAccess.held (package)) == null
+            || package.state != AppCenterCore.Package.State.UPDATE_AVAILABLE) {
+            return;
+        }
+        action_button.free_string = _("Review…");
+        action_button.tooltip_text = _("Needs approval: this update asks for more access on this computer");
+        // A supervised account that has already asked is told so, as for a new install
+        var family = AppCenterCore.Family.get_default ();
+        var waiting = family.supervised && family.state_of (app_ref ()) == "waiting";
+        if (waiting) {
+            action_button.free_string = _("Asked");
+            action_button.tooltip_text = _("Waiting for a parent");
+        }
+        action_button.sensitive = !waiting;
+        // Setting the price (none) is what puts the label on the button
+        action_button.amount = 0;
+    }
+
+    /* An app someone else installed has services this account has not allowed yet: they don't run until it does */
+    private async void mark_unallowed () {
+        if ((yield AppCenterCore.AppAccess.held (package)) == null
+            || package.state != AppCenterCore.Package.State.INSTALLED) {
+            return;
+        }
+        var family = AppCenterCore.Family.get_default ();
+        var waiting = family.supervised && family.state_of (app_ref ()) == "waiting";
+        action_button.free_string = waiting ? _("Asked") : _("Allow…");
+        action_button.tooltip_text = waiting ? _("Waiting for a parent")
+            : _("Needs your approval before its background parts run for you");
+        action_button.sensitive = !waiting;
+        action_button.amount = 0;
+        action_button_revealer.reveal_child = true;
+    }
+
     private void launch_package_app () {
         try {
             package.launch ();
@@ -184,12 +226,17 @@ public class AppCenter.ActionStack : Gtk.Box {
 
     private async void action_clicked () {
         if (package.installed && !package.update_available) {
-            action_button_revealer.reveal_child = false;
+            if ((yield AppCenter.ApproveAccessDialog.offer (package, (Gtk.Window) get_root ()))
+                || (yield AppCenterCore.AppAccess.held (package)) == null) {
+                action_button_revealer.reveal_child = false;
+            }
         } else if (package.update_available) {
             try {
                 yield package.update ();
             } catch (Error e) {
-                if (!(e is GLib.IOError.CANCELLED)) {
+                if (!(e is GLib.IOError.CANCELLED) && (yield AppCenter.ApproveAccessDialog.offer (package, (Gtk.Window) get_root ()))) {
+                    action_clicked.begin ();
+                } else if (!(e is GLib.IOError.CANCELLED) && (yield AppCenterCore.AppAccess.held (package)) == null) {
                     var fail_dialog = new UpgradeFailDialog (package, e.message) {
                         modal = true,
                         transient_for = (Gtk.Window) get_root ()
