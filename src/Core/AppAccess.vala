@@ -108,6 +108,19 @@ namespace AppCenterCore.AppAccess {
             items += new Item ("dialog-warning-symbolic", _("Can attach folders and disks that other apps see"), "",
                                changed (lines, "host-mounts"));
         }
+        var units = facts.has_member ("units") ? strings (facts, "units") : new string[0];
+        if (units.length > 0) {
+            items += new Item ("system-run-symbolic", _("Turns system services on and off"), string.joinv ("\n", units),
+                               changed (lines, "units"));
+        }
+        if (facts.has_member ("extensions") && strings (facts, "extensions").length > 0) {
+            items += new Item ("folder-download-symbolic", _("Downloads optional parts of the app"), "",
+                               changed (lines, "extensions"));
+        }
+        if (facts.has_member ("shares-folders") && facts.get_boolean_member ("shares-folders")) {
+            items += new Item ("folder-symbolic", _("Makes folders you choose available to the app"), "",
+                               changed (lines, "shares-folders"));
+        }
         foreach (unowned var policy in objects (facts, "policies")) {
             var asks = policy.get_string_member ("auth") == "yes" ? "" : _("Asks for a password first");
             items += new Item ("security-high-symbolic", description (policy), asks, changed (policy));
