@@ -1,0 +1,5 @@
+#!/bin/sh
+# Oculus Software runs this through pkexec, without a password (com.oculusdesktop.software.repair): it repairs the
+# apps installed for everyone and nothing else. It takes no arguments, so a caller has no say in what is run.
+[ $# -eq 0 ] || exit 2
+exec /usr/bin/flatpak --system repair
