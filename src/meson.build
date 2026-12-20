@@ -6,6 +6,7 @@ appcenter_files = files(
     'Core' / 'Backend.vala',
     'Core/AppAccess.vala',
     'Core/CardUtils.vala',
+    'Core/Compatibility.vala',
     'Core' / 'CategoryManager.vala',
     'Core/ChangeInformation.vala',
     'Core' / 'Component.vala',

@@ -87,6 +87,45 @@ namespace AppCenterCore.AppAccess {
         return object != null && object.has_member (member) ? object.get_string_member (member) : "";
     }
 
+    /* Which hardware, in our words: the app's own description only says what for */
+    private string hardware (Json.Object block) {
+        string[] lines = { description (block) };
+        var hid = strings (block, "hid").length;
+        if (hid > 0) {
+            lines += ngettext ("%d model of keyboard, mouse or similar device. It can read what you type or click on it",
+                               "%d models of keyboards, mice or similar devices. It can read what you type or click on them",
+                               hid).printf (hid);
+        }
+        var usb = strings (block, "usb").length;
+        if (usb > 0) {
+            lines += ngettext ("%d model of USB device", "%d models of USB devices", usb).printf (usb);
+        }
+        foreach (unowned var bus in strings (block, "buses")) {
+            lines += bus == "smbus"
+                ? _("The system management bus, which reaches parts of the mainboard and memory")
+                : _("Everything on the %s bus").printf (bus);
+        }
+        return string.joinv ("\n", lines);
+    }
+
+    /* What a service was given on the computer beyond running */
+    private string[] reaches (Json.Object service) {
+        string[] result = {};
+        if (service.has_member ("session-audio") && service.get_boolean_member ("session-audio")) {
+            result += _("Can play sound and listen to your microphone");
+        }
+        foreach (unowned var entry in strings (service, "paths")) {
+            var path = entry.substring (0, entry.length - 3);
+            result += entry.has_suffix (":rw") ? _("Can change files in %s").printf (path)
+                : _("Can read files in %s").printf (path);
+        }
+        var capabilities = strings (service, "capabilities");
+        if (capabilities.length > 0) {
+            result += _("Has administrator powers: %s").printf (string.joinv (", ", capabilities));
+        }
+        return result;
+    }
+
     /* The warnings first */
     public Item[] describe (string facts_json) throws Error {
         var parser = new Json.Parser ();
@@ -95,6 +134,15 @@ namespace AppCenterCore.AppAccess {
 
         var lines = facts.has_member ("changed") ? facts.get_object_member ("changed") : null;
         Item[] items = {};
+        // A part that would be left out here; an app that needs it isn't listed at all
+        var host = Compatibility.Host.current ();
+        foreach (unowned var service in objects (facts, "services")) {
+            var missing = host.missing (facts, service);
+            if (missing.length > 0) {
+                items += new Item ("dialog-information-symbolic", _("Part of this app won't work on this computer"),
+                                   _("It needs %s").printf (string.joinv (", ", missing)));
+            }
+        }
         if (facts.get_boolean_member ("root-helper")) {
             items += new Item ("dialog-warning-symbolic", _("Runs its own program as administrator"),
                                _("It can change anything on this computer"), changed (lines, "root-helper"));
@@ -121,6 +169,10 @@ namespace AppCenterCore.AppAccess {
             items += new Item ("folder-symbolic", _("Makes folders you choose available to the app"), "",
                                changed (lines, "shares-folders"));
         }
+        foreach (unowned var block in objects (facts, "devices")) {
+            items += new Item ("dialog-warning-symbolic", _("Uses your hardware directly"), hardware (block),
+                               changed (block));
+        }
         foreach (unowned var policy in objects (facts, "policies")) {
             var asks = policy.get_string_member ("auth") == "yes" ? "" : _("Asks for a password first");
             items += new Item ("security-high-symbolic", description (policy), asks, changed (policy));
@@ -140,6 +192,9 @@ namespace AppCenterCore.AppAccess {
             }
             if (service.has_member ("open-schedule") && service.get_boolean_member ("open-schedule")) {
                 detail += _("Its schedule can be changed without an administrator");
+            }
+            foreach (unowned var line in reaches (service)) {
+                detail += line;
             }
             var system = service.get_boolean_member ("system");
             items += new Item (

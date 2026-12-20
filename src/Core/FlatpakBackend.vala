@@ -1347,8 +1347,15 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         });
     }
 
+    // What an app installs on the computer may need more than this one has: then it is only listed while installed
+    private static bool runs_here (AppStream.Component comp, Compatibility.Host host) {
+        var facts = comp.get_custom_value (AppAccess.APPSTREAM_KEY);
+        return facts == null || Compatibility.runs_here (facts, host);
+    }
+
     private void reload_appstream_pool () {
         var new_package_list = new Gee.HashMap<string, Package> ();
+        var host = Compatibility.Host.current ();
 
         user_appstream_pool.reset_extra_data_locations ();
         user_appstream_pool.add_extra_data_location (user_metadata_path, AppStream.FormatStyle.CATALOG);
@@ -1360,6 +1367,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
         } finally {
             var superseded = get_superseded_keys (user_installation);
+            var installed = get_installed_keys (user_installation);
             user_appstream_pool.get_components ().as_array ().foreach ((comp) => {
                 if (!validate (comp)) {
                     return;
@@ -1368,7 +1376,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
                 if (bundle != null) {
                     var key = generate_package_list_key (false, comp.get_origin (), bundle.get_id ());
-                    if (key in superseded) {
+                    if (key in superseded || !(key in installed) && !runs_here (comp, host)) {
                         return;
                     }
 
@@ -1394,6 +1402,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
         } finally {
             var superseded = get_superseded_keys (system_installation);
+            var installed = get_installed_keys (system_installation);
             system_appstream_pool.get_components ().as_array ().foreach ((comp) => {
                 if (!validate (comp)) {
                     return;
@@ -1402,7 +1411,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
                 if (bundle != null) {
                     var key = generate_package_list_key (true, comp.get_origin (), bundle.get_id ());
-                    if (key in superseded) {
+                    if (key in superseded || !(key in installed) && !runs_here (comp, host)) {
                         return;
                     }
 
