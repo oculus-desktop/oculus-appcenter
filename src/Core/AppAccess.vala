@@ -108,9 +108,65 @@ namespace AppCenterCore.AppAccess {
         return string.joinv ("\n", lines);
     }
 
+    private string folder (string path) {
+        switch (path) {
+            case "{store}":
+                return _("its own stored files");
+            case "{caller.home}":
+                return _("your home folder");
+            default:
+                return path;
+        }
+    }
+
+    /* What a capability lets whoever holds it do, in our words */
+    private string power (string capability) {
+        switch (capability) {
+            case "CAP_SYS_ADMIN":
+                return _("Do anything an administrator can");
+            case "CAP_SETUID":
+            case "CAP_SETGID":
+                return _("Act as any account, including the administrator");
+            case "CAP_DAC_OVERRIDE":
+                return _("Change files in its folders, whoever they belong to");
+            case "CAP_DAC_READ_SEARCH":
+                return _("Read files in its folders, whoever they belong to");
+            case "CAP_CHOWN":
+                return _("Change who owns files in its folders");
+            case "CAP_FOWNER":
+                return _("Change the permissions of files in its folders");
+            case "CAP_NET_ADMIN":
+                return _("Change how the computer connects to networks");
+            case "CAP_NET_BIND_SERVICE":
+                return _("Offer services on the network");
+            default:
+                return capability;
+        }
+    }
+
+    private string[] powers (Json.Object object, string member) {
+        string[] result = {};
+        foreach (unowned var cap in strings (object, member)) {
+            result += "%s (%s)".printf (power (cap), cap);
+        }
+        return result;
+    }
+
     /* What a service was given on the computer beyond running */
     private string[] reaches (Json.Object service) {
         string[] result = {};
+        foreach (unowned var name in strings (service, "talk")) {
+            result += _("Controls %s in your session").printf (name);
+        }
+        foreach (unowned var name in strings (service, "system-talk")) {
+            result += _("Controls the system service %s").printf (name);
+        }
+        if (service.has_member ("uses") && service.get_string_member ("uses") != "") {
+            result += _("Shares files and sockets with the %s service").printf (service.get_string_member ("uses"));
+        }
+        if (strings (service, "devices").length > 0) {
+            result += _("Uses hardware directly");
+        }
         if (service.has_member ("session-audio") && service.get_boolean_member ("session-audio")) {
             result += _("Can play sound and listen to your microphone");
         }
@@ -121,7 +177,7 @@ namespace AppCenterCore.AppAccess {
         }
         var capabilities = strings (service, "capabilities");
         if (capabilities.length > 0) {
-            result += _("Has administrator powers: %s").printf (string.joinv (", ", capabilities));
+            result += _("Can: %s").printf (string.joinv (", ", powers (service, "capabilities")));
         }
         return result;
     }
@@ -144,8 +200,26 @@ namespace AppCenterCore.AppAccess {
             }
         }
         if (facts.get_boolean_member ("root-helper")) {
-            items += new Item ("dialog-warning-symbolic", _("Runs its own program as administrator"),
-                               _("It can change anything on this computer"), changed (lines, "root-helper"));
+            items += new Item ("dialog-warning-symbolic", _("Runs its own program with more access than an app has"),
+                               string.joinv ("\n", powers (facts, "action-capabilities")),
+                               changed (lines, "root-helper") + changed (lines, "action-capabilities"));
+        }
+        string[] folders = {};
+        foreach (unowned var path in strings (facts, "writable")) {
+            folders += _("Can change files in %s").printf (folder (path));
+        }
+        foreach (unowned var path in strings (facts, "readable")) {
+            folders += _("Can read files in %s").printf (folder (path));
+        }
+        if (folders.length > 0) {
+            var marks = changed (lines, "writable");
+            items += new Item ("folder-symbolic", _("Reaches folders outside the app"), string.joinv ("\n", folders),
+                               marks != "" ? marks : changed (lines, "readable"));
+        }
+        var as_you = strings (facts, "caller-actions");
+        if (as_you.length > 0) {
+            items += new Item ("dialog-warning-symbolic", _("Runs programs as you, outside the app's sandbox"),
+                               string.joinv ("\n", as_you));
         }
         var commands = strings (facts, "commands");
         if (commands.length > 0) {
@@ -174,8 +248,18 @@ namespace AppCenterCore.AppAccess {
                                changed (block));
         }
         foreach (unowned var policy in objects (facts, "policies")) {
-            var asks = policy.get_string_member ("auth") == "yes" ? "" : _("Asks for a password first");
-            items += new Item ("security-high-symbolic", description (policy), asks, changed (policy));
+            string[] detail = { description (policy) };
+            foreach (unowned var line in powers (policy, "capabilities")) {
+                detail += line;
+            }
+            if (policy.has_member ("persist") && policy.get_boolean_member ("persist")) {
+                detail += _("Asks for a password once, and keeps this until you remove it in Security & Privacy");
+            } else if (policy.get_string_member ("auth") != "yes") {
+                detail += _("Asks for a password first");
+            }
+            var title = policy.has_member ("name") ? policy.get_string_member ("name") : "";
+            items += new Item ("security-high-symbolic", title != "" ? title : description (policy),
+                               string.joinv ("\n", detail), changed (policy));
         }
         foreach (unowned var service in objects (facts, "services")) {
             string[] detail = { when_it_runs (strings (service, "activation")) };
