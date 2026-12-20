@@ -2226,7 +2226,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         try {
             int status;
 
-            Process.spawn_command_line_sync ("pkexec flatpak --system repair", null, null, out status);
+            Process.spawn_command_line_sync ("pkexec " + Build.REPAIR_HELPER, null, null, out status);
 
             if (status != 0) {
                 success = false;

@@ -6,6 +6,8 @@
   <vendor>elementary</vendor>
   <vendor_url>https://elementary.io/</vendor_url>
 
+  <!-- Without a password, so it must only ever name a program that does this one thing and takes no orders: a grant
+       on /usr/bin/flatpak itself would let anyone here run any Flatpak command as root. -->
   <action id="com.oculusdesktop.software.repair">
     <description>Repair software sources</description>
     <message>Authentication is required to repair software sources</message>
@@ -15,8 +17,7 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>yes</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/flatpak</annotate>
-    <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">@REPAIR_HELPER@</annotate>
   </action>
 
 </policyconfig>
