@@ -114,6 +114,8 @@ namespace AppCenterCore.AppAccess {
                 return _("its own stored files");
             case "{caller.home}":
                 return _("your home folder");
+            case "{app.extra}":
+                return _("the parts of the app it downloaded");
             default:
                 return path;
         }
@@ -238,6 +240,16 @@ namespace AppCenterCore.AppAccess {
         if (facts.has_member ("extensions") && strings (facts, "extensions").length > 0) {
             items += new Item ("folder-download-symbolic", _("Downloads optional parts of the app"), "",
                                changed (lines, "extensions"));
+        }
+        var sysexts = facts.has_member ("sysexts") ? strings (facts, "sysexts") : new string[0];
+        if (sysexts.length > 0) {
+            items += new Item ("dialog-warning-symbolic", _("Adds software to the computer for everyone who uses it"),
+                               string.joinv ("\n", sysexts), changed (lines, "sysexts"));
+        }
+        var owned = facts.has_member ("owned-folders") ? strings (facts, "owned-folders") : new string[0];
+        if (owned.length > 0) {
+            items += new Item ("folder-symbolic", _("Keeps its own files on the computer, for all users"),
+                               string.joinv ("\n", owned), changed (lines, "owned-folders"));
         }
         if (facts.has_member ("shares-folders") && facts.get_boolean_member ("shares-folders")) {
             items += new Item ("folder-symbolic", _("Makes folders you choose available to the app"), "",
