@@ -63,6 +63,8 @@ public class AppCenterCore.FlatpakPackage : Package {
 public class AppCenterCore.FlatpakBackend : Object, Backend {
     public signal void on_metadata_remote_preprocessed (string remote_name);
     public signal void package_list_changed ();
+    /* The list of updates and their sizes are complete */
+    public signal void updates_checked ();
 
     // Based on https://github.com/flatpak/flatpak/blob/417e3949c0ecc314e69311e3ee8248320d3e3d52/common/flatpak-run-private.h
     private const string FLATPAK_METADATA_GROUP_APPLICATION = "Application";
@@ -119,12 +121,12 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
     }
     public uint64 updates_size {
         get {
-            uint64 size = 0;
+            var total = new DownloadPlan ();
             for (uint i = 0; i < updatable_packages.get_n_items (); i++) {
                 var package = (Package) updatable_packages.get_item (i);
-                size += package.change_information.size;
+                total.merge (package.change_information.plan);
             }
-            return size;
+            return total.total_size;
         }
     }
 
@@ -139,8 +141,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
     private static GLib.FileMonitor user_installation_changed_monitor;
     private static GLib.FileMonitor system_installation_changed_monitor;
 
-    private uint total_operations;
-    private int current_operation;
+    // What is installed and configured, to tell our own changes from someone else's
+    private string installed_snapshot = "";
 
     private uint remove_inhibit_timeout = 0;
     private uint inhibit_token = 0;
@@ -184,7 +186,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                     remove_package_internal (job);
                     break;
                 case Job.Type.GET_DOWNLOAD_SIZE:
-                    get_download_size_by_id_internal (job);
+                    get_download_plan_by_id_internal (job);
                     break;
                 case Job.Type.GET_UPDATES:
                     get_updates_internal (job);
@@ -209,6 +211,11 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
                     return false;
                 });
+            }
+
+            if (job.operation.should_inhibit ()) {
+                // Set here rather than from the main loop, which may see the file change first
+                installed_snapshot = take_snapshot ();
             }
 
             working = false;
@@ -304,21 +311,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 warning ("Couldn't user create Installation File Monitor : %s", e.message);
             }
 
-            user_installation_changed_monitor.changed.connect (() => {
-                if (!working) {
-                    debug ("Flatpak user installation changed.");
-
-                    // Clear the installed state of all packages as something may have changed we weren't
-                    // aware of
-                    foreach (var package in package_list.values) {
-                        if (package.state != Package.State.NOT_INSTALLED || package.installed) {
-                            package.clear_installed ();
-                        }
-                    }
-
-                    trigger_update_check.begin ();
-                }
-            });
+            user_installation_changed_monitor.changed.connect (on_installation_changed);
         } else {
             warning ("Couldn't create user Installation File Monitor due to no installation");
         }
@@ -330,24 +323,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 warning ("Couldn't create system Installation File Monitor : %s", e.message);
             }
 
-            system_installation_changed_monitor.changed.connect (() => {
-                // Only trigger a cache refresh if we're not doing anything (i.e. its an external change)
-                if (!working) {
-                    debug ("Flatpak system installation changed.");
-
-                    // Clear the installed state of all packages as something may have changed we weren't
-                    // aware of
-                    foreach (var package in package_list.values) {
-                        if (package.state != Package.State.NOT_INSTALLED || package.installed) {
-                            package.clear_installed ();
-                        }
-                    }
-
-                    // Reloads the appstream data for enabled remotes and checks what applications are
-                    // installed/require updates
-                    trigger_update_check.begin ();
-                }
-            });
+            system_installation_changed_monitor.changed.connect (on_installation_changed);
         } else {
             warning ("Couldn't create system Installation File Monitor due to no installation");
         }
@@ -390,10 +366,24 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         }
     }
 
+    // Flatpak also touches the file for our own jobs, often after they ended: only react to a real difference
+    private void on_installation_changed () {
+        if (working || take_snapshot () == installed_snapshot) {
+            return;
+        }
+
+        debug ("Flatpak installation changed outside Software.");
+        trigger_update_check.begin ();
+    }
+
     public void init () {
         reload_appstream_pool ();
         reload_installed_packages ();
         get_updates.begin (null);
+    }
+
+    public Package get_runtime_updates () {
+        return runtime_updates;
     }
 
     public Package? get_package_by_uid (string uid) {
@@ -477,37 +467,53 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
     }
 
     private void reload_installed_packages () {
-        for (uint i = 0; i < installed_packages.get_n_items (); i++) {
-            var package = (Package) installed_packages.get_item (i);
-            package.clear_installed ();
+        var keys = get_installed_keys (user_installation);
+        keys.add_all (get_installed_keys (system_installation));
+
+        foreach (var entry in package_list.entries) {
+            if (entry.key in keys) {
+                entry.value.mark_installed ();
+            } else if (entry.value.installed && !entry.value.is_runtime_updates) {
+                entry.value.clear_installed ();
+            }
         }
 
-        if (user_installation != null) {
-            reload_installed_packages_for_installation (user_installation);
-        }
-
-        if (system_installation != null) {
-            reload_installed_packages_for_installation (system_installation);
-        }
+        installed_snapshot = take_snapshot ();
     }
 
-    private void reload_installed_packages_for_installation (Flatpak.Installation installation) {
-        GenericArray<weak Flatpak.InstalledRef>? installed_refs = null;
+    // Everything a change to an installation can affect here: installed commits and the remotes
+    private static string take_snapshot () {
+        var lines = new Gee.TreeSet<string> ();
+        foreach (unowned var installation in new Flatpak.Installation?[] { user_installation, system_installation }) {
+            if (installation == null) {
+                continue;
+            }
 
-        try {
-            installed_refs = installation.list_installed_refs ();
-        } catch (Error e) {
-            warning ("Error refreshing installed packages for installation %s: %s", installation.get_id (), e.message);
-            return;
+            var system = installation == system_installation;
+            try {
+                installation.drop_caches ();
+                installation.list_installed_refs ().foreach ((installed_ref) => {
+                    lines.add ("%s %s %s".printf (
+                        system.to_string (), installed_ref.format_ref (), installed_ref.get_commit ()
+                    ));
+                });
+                installation.list_remotes ().foreach ((remote) => {
+                    lines.add ("%s %s %s %s".printf (
+                        system.to_string (), remote.get_name (), remote.get_url () ?? "",
+                        remote.get_disabled ().to_string ()
+                    ));
+                });
+            } catch (Error e) {
+                warning ("Unable to read a flatpak installation: %s", e.message);
+            }
         }
 
-        foreach (var installed_ref in installed_refs) {
-            var uid = generate_package_list_key (
-                installation == system_installation, installed_ref.origin, installed_ref.format_ref ()
-            );
-
-            package_list[uid]?.mark_installed ();
+        var snapshot = new StringBuilder ();
+        foreach (var line in lines) {
+            snapshot.append (line);
+            snapshot.append_c ('\n');
         }
+        return snapshot.str;
     }
 
     public Gee.Collection<Package> get_featured_packages_by_release_date () {
@@ -780,24 +786,26 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         };
     }
 
-    public async uint64 get_download_size (Package package, Cancellable? cancellable, bool is_update = false) throws GLib.Error {
+    public async DownloadPlan get_download_plan (
+        Package package, Cancellable? cancellable, bool is_update = false
+    ) throws GLib.Error {
         var bundle = package.component.get_bundle (AppStream.BundleKind.FLATPAK);
         if (bundle == null) {
-            return 0;
+            return new DownloadPlan ();
         }
 
         unowned var fp_package = package as FlatpakPackage;
         if (fp_package == null) {
-            return 0;
+            return new DownloadPlan ();
         }
 
         bool system = fp_package.installation == system_installation;
 
         var id = generate_package_list_key (system, package.component.get_origin (), bundle.get_id ());
-        return yield get_download_size_by_id (id, cancellable, is_update, package);
+        return yield get_download_plan_by_id (id, cancellable, is_update, package);
     }
 
-    private void get_download_size_by_id_internal (Job job) {
+    private void get_download_plan_by_id_internal (Job job) {
         unowned var args = (GetDownloadSizeByIdArgs)job.args;
         unowned var id = args.id;
         unowned var is_update = args.is_update;
@@ -808,8 +816,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         string origin, bundle_id;
         var split_success = get_package_list_key_parts (id, out system, out origin, out bundle_id);
         if (!split_success) {
-            job.result = Value (typeof (uint64));
-            job.result.set_uint64 (0);
+            job.result = Value (typeof (Object));
+            job.result.take_object (new DownloadPlan ());
             job.results_ready ();
             return;
         }
@@ -822,8 +830,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         }
 
         if (installation == null) {
-            job.result = Value (typeof (uint64));
-            job.result.set_uint64 (0);
+            job.result = Value (typeof (Object));
+            job.result.take_object (new DownloadPlan ());
             job.results_ready ();
             return;
         }
@@ -837,9 +845,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             return;
         }
 
-        bool is_app = flatpak_ref.kind == Flatpak.RefKind.APP;
-
-        uint64 download_size = 0;
+        var plan = new DownloadPlan ();
 
         var added_remotes = new Gee.ArrayList<string> ();
 
@@ -904,14 +910,13 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                         warning ("Could not query runtime status: %s", e.message);
                     }
 
-                    // Don't include runtime deps in download size for apps we're updating
-                    // as this is counted in the OS Updates package
-                    var entry_is_runtime_dep = entry_ref.kind == Flatpak.RefKind.RUNTIME;
-                    if (is_update && is_app && entry_is_runtime_dep) {
-                        return;
+                    if (entry.get_operation_type () != Flatpak.TransactionOperationType.UNINSTALL) {
+                        plan.add (
+                            DownloadPlan.key_for (system, entry.get_ref ()),
+                            entry.get_download_size (),
+                            !DownloadPlan.is_own_ref (entry.get_ref (), bundle_id)
+                        );
                     }
-
-                    download_size += entry.get_download_size ();
                 });
 
                 // Do not allow the install to start, this is a dry run
@@ -938,12 +943,12 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             }
         }
 
-        job.result = Value (typeof (uint64));
-        job.result.set_uint64 (download_size);
+        job.result = Value (typeof (Object));
+        job.result.take_object (plan);
         job.results_ready ();
     }
 
-    public async uint64 get_download_size_by_id (string id, Cancellable? cancellable, bool is_update = false, Package? package = null) throws GLib.Error {
+    public async DownloadPlan get_download_plan_by_id (string id, Cancellable? cancellable, bool is_update = false, Package? package = null) throws GLib.Error {
         var job_args = new GetDownloadSizeByIdArgs ();
         job_args.id = id;
         job_args.is_update = is_update;
@@ -955,7 +960,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             throw job.error;
         }
 
-        return job.result.get_uint64 ();
+        return (DownloadPlan) job.result.get_object ();
     }
 
     private struct FilesystemsAccess {
@@ -1733,20 +1738,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             }
         });
 
-        transaction.new_operation.connect ((operation, progress) => {
-            current_operation++;
-
-            progress.changed.connect (() => {
-                if (cancellable.is_cancelled ()) {
-                    return;
-                }
-
-                // Calculate the progress contribution of the previous operations not including the current, hence -1
-                double existing_progress = (double)(current_operation - 1) / (double)total_operations;
-                double this_op_progress = (double)progress.get_progress () / 100.0f / (double)total_operations;
-                change_info.callback (_("Installing"), existing_progress + this_op_progress, ChangeInformation.Status.RUNNING);
-            });
-        });
+        watch_progress (transaction, fp_package.installation == system_installation, change_info, _("Installing"));
 
         transaction.operation_error.connect ((operation, e, detail) => {
             warning ("Flatpak installation failed: %s (detail: %d)", e.message, detail);
@@ -1759,13 +1751,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
             return should_continue;
         });
-
-        transaction.ready.connect (() => {
-            total_operations = transaction.get_operations ().length ();
-            return true;
-        });
-
-        current_operation = 0;
 
         try {
             transaction.run (cancellable);
@@ -1844,20 +1829,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
         transaction.set_no_pull (true);
 
-        transaction.new_operation.connect ((operation, progress) => {
-            current_operation++;
-
-            progress.changed.connect (() => {
-                if (cancellable.is_cancelled ()) {
-                    return;
-                }
-
-                // Calculate the progress contribution of the previous operations not including the current, hence -1
-                double existing_progress = (double)(current_operation - 1) / (double)total_operations;
-                double this_op_progress = (double)progress.get_progress () / 100.0f / (double)total_operations;
-                change_info.callback (_("Uninstalling"), existing_progress + this_op_progress, ChangeInformation.Status.RUNNING);
-            });
-        });
+        watch_progress (transaction, fp_package.installation == system_installation, change_info, _("Uninstalling"));
 
         transaction.operation_error.connect ((operation, e, detail) => {
             warning ("Flatpak removal failed: %s (detail: %d)", e.message, detail);
@@ -1870,13 +1842,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
             return should_continue;
         });
-
-        transaction.ready.connect (() => {
-            total_operations = transaction.get_operations ().length ();
-            return true;
-        });
-
-        current_operation = 0;
 
         try {
             transaction.run (cancellable);
@@ -1899,6 +1864,39 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         if (job.error != null) {
             throw job.error;
         }
+    }
+
+    // Reports each ref of a transaction, which ChangeInformation turns into one fraction
+    private static void watch_progress (
+        Flatpak.Transaction transaction, bool system, ChangeInformation change_info, string status
+    ) {
+        transaction.new_operation.connect ((operation, progress) => {
+            var key = DownloadPlan.key_for (system, operation.get_ref ());
+            var size = operation.get_download_size ();
+
+            progress.set_update_frequency (200);
+            progress.changed.connect (() => {
+                if (change_info.cancellable.is_cancelled ()) {
+                    return;
+                }
+
+                // Flatpak's percentage counts objects, so it races ahead and then stands still through a large
+                // file. Bytes against the size follow the download; operation_done finishes what they fall short of.
+                var bytes = progress.get_bytes_transferred ();
+                var fraction = size > 0 ?
+                    double.min (bytes / (double) size, 0.99) :
+                    progress.get_progress () / 100.0;
+
+                change_info.callback (status, ChangeInformation.Status.RUNNING, key, size, fraction, bytes);
+            });
+        });
+
+        transaction.operation_done.connect ((operation) => {
+            change_info.callback (
+                status, ChangeInformation.Status.RUNNING, DownloadPlan.key_for (system, operation.get_ref ()),
+                operation.get_download_size (), 1.0, operation.get_download_size ()
+            );
+        });
     }
 
     private void update_package_internal (Job job) {
@@ -2013,20 +2011,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             }
         });
 
-        transaction.new_operation.connect ((operation, progress) => {
-            current_operation++;
-
-            progress.changed.connect (() => {
-                if (cancellable.is_cancelled ()) {
-                    return;
-                }
-
-                // Calculate the progress contribution of the previous operations not including the current, hence -1
-                double existing_progress = (double)(current_operation - 1) / (double)total_operations;
-                double this_op_progress = (double)progress.get_progress () / 100.0f / (double)total_operations;
-                change_info.callback (_("Updating"), existing_progress + this_op_progress, ChangeInformation.Status.RUNNING);
-            });
-        });
+        watch_progress (transaction, system, change_info, _("Updating"));
 
         transaction.operation_error.connect ((operation, e, detail) => {
             warning ("Flatpak installation failed: %s", e.message);
@@ -2040,13 +2025,6 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 renamed = true;
             }
         });
-
-        transaction.ready.connect (() => {
-            total_operations = transaction.get_operations ().length ();
-            return true;
-        });
-
-        current_operation = 0;
 
         transaction.run (cancellable);
 
@@ -2069,6 +2047,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         var cancellable = args.cancellable;
 
         var updatable_ids = new Gee.ArrayList<string> ();
+        var versions = new Gee.HashMap<string, string> ();
+        args.versions = versions;
 
         if (user_installation == null && system_installation == null) {
             critical ("Unable to get flatpak installation when checking for updates");
@@ -2085,7 +2065,12 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                 update_refs = user_installation.list_installed_refs_for_update (cancellable);
                 for (int i = 0; i < update_refs.length; i++) {
                     unowned Flatpak.InstalledRef updatable_ref = update_refs[i];
-                    updatable_ids.add (generate_package_list_key (false, updatable_ref.origin, updatable_ref.format_ref ()));
+                    var key = generate_package_list_key (false, updatable_ref.origin, updatable_ref.format_ref ());
+                    updatable_ids.add (key);
+                    var version = updatable_ref.get_appdata_version ();
+                    if (version != null) {
+                        versions[key] = version;
+                    }
                 }
             } catch (Error e) {
                 critical ("Unable to get list of updatable flatpaks: %s", e.message);
@@ -2102,7 +2087,12 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
 
                 for (int i = 0; i < update_refs.length; i++) {
                     unowned Flatpak.InstalledRef updatable_ref = update_refs[i];
-                    updatable_ids.add (generate_package_list_key (true, updatable_ref.origin, updatable_ref.format_ref ()));
+                    var key = generate_package_list_key (true, updatable_ref.origin, updatable_ref.format_ref ());
+                    updatable_ids.add (key);
+                    var version = updatable_ref.get_appdata_version ();
+                    if (version != null) {
+                        versions[key] = version;
+                    }
                 }
             } catch (Error e) {
                 critical ("Unable to get list of updatable flatpaks: %s", e.message);
@@ -2170,30 +2160,67 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         var job_args = new GetUpdatesArgs ();
         job_args.cancellable = cancellable;
 
-        // Clear any packages previously marked as updatable
-        for (int i = (int) updatable_packages.get_n_items () - 1; i >= 0; i--) {
-            var package = (Package) updatable_packages.get_item (i);
-            package.change_information.clear_update_info ();
-            package.update_state ();
-        }
-
         var job = yield launch_job (Job.Type.GET_UPDATES, job_args);
 
+        var updates = new Gee.HashMap<Package, Gee.ArrayList<string>> ();
         foreach (var update in (Gee.ArrayList<string>)job.result.get_object ()) {
             var package = package_list[update] ?? runtime_updates;
+            if (!updates.has_key (package)) {
+                updates[package] = new Gee.ArrayList<string> ();
+            }
+            updates[package].add (update);
+        }
 
-            package.change_information.updatable_packages.add (update);
+        // Only what no longer has an update is cleared, so the list on screen never empties and fills again
+        for (int i = (int) updatable_packages.get_n_items () - 1; i >= 0; i--) {
+            var package = (Package) updatable_packages.get_item (i);
+            if (!updates.has_key (package) && !package.working) {
+                package.change_information.clear_update_info ();
+                package.update_state ();
+            }
+        }
 
-            try {
-                package.change_information.size += yield get_download_size (package, cancellable, true);
-            } catch (Error e) {
-                warning ("Error getting download size for package %s: %s", update, e.message);
+        // Publish every row first: working out the sizes takes a while
+        foreach (var entry in updates.entries) {
+            var package = entry.key;
+            if (package.working) {
+                continue;
             }
 
+            package.change_information.updatable_packages = entry.value;
+            package.change_information.installed_version = job_args.versions[entry.value[0]];
             package.update_state ();
         }
 
         fill_runtime_updates ();
+
+        foreach (var entry in updates.entries) {
+            var package = entry.key;
+            var plan = new DownloadPlan ();
+            foreach (var update in entry.value) {
+                bool system;
+                string bundle_id;
+                if (!get_package_list_key_parts (update, out system, null, out bundle_id)) {
+                    continue;
+                }
+
+                try {
+                    // The runtime package stands for many refs, so each is asked about by its own ID
+                    plan.merge (yield get_download_plan_by_id (
+                        update, cancellable, true, package.is_runtime_updates ? null : package
+                    ));
+                } catch (Error e) {
+                    warning ("Error getting download size for package %s: %s", update, e.message);
+                }
+            }
+
+            if (!package.working) {
+                package.change_information.plan = plan;
+            }
+        }
+
+        notify_property ("updates-size");
+        updates_checked ();
     }
 
     private void repair_internal (Job job) {

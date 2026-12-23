@@ -10,6 +10,7 @@ src/Core/Package.vala
 src/Core/ScreenshotCache.vala
 src/Core/Stripe.vala
 src/Core/UpdateManager.vala
+src/Core/UpdateSession.vala
 src/Dialogs/InstallFailDialog.vala
 src/Dialogs/RepairFailDialog.vala
 src/Dialogs/ReleasesDialog.vala
@@ -35,5 +36,7 @@ src/Widgets/LinkListBox.vala
 src/Widgets/ProgressButton.vala
 src/Widgets/ReleaseRow.vala
 src/Widgets/SizeLabel.vala
+src/Widgets/UpdateRow.vala
+src/Widgets/UpdateSummaryCard.vala
 src/Widgets/AppContainers/InstalledPackageRowGrid.vala
 src/Widgets/AppContainers/ListPackageRowGrid.vala

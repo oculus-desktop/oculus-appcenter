@@ -103,6 +103,8 @@ public class AppCenterCore.GetDownloadSizeByIdArgs : JobArgs {
 
 public class AppCenterCore.GetUpdatesArgs : JobArgs {
     public Cancellable? cancellable;
+    /* Filled by the job: installed version by package list key */
+    public Gee.HashMap<string, string> versions;
 }
 
 public class AppCenterCore.RefreshCacheArgs : JobArgs {

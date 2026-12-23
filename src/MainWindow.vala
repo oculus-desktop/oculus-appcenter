@@ -83,7 +83,7 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
         overlay.add_overlay (toast);
 
         overlaybar = new Granite.OverlayBar (overlay);
-        overlaybar.bind_property ("active", overlaybar, "visible");
+        overlaybar.bind_property ("active", overlaybar, "visible", SYNC_CREATE);
 
         var network_info_bar_label = new Gtk.Label ("<b>%s</b> %s".printf (
             _("Network Not Available."),
@@ -142,7 +142,16 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
         navigation_view.pushed.connect (update_navigation);
 
         unowned var backend = AppCenterCore.FlatpakBackend.get_default ();
-        backend.bind_property ("working", overlaybar, "active", SYNC_CREATE);
+        backend.notify["working"].connect (update_overlaybar_active);
+        navigation_view.notify["visible-page"].connect (update_overlaybar_active);
+        update_overlaybar_active ();
+
+        // What finished stays listed until the list is left
+        navigation_view.popped.connect ((page) => {
+            if (page == installed_view) {
+                AppCenterCore.UpdateManager.get_default ().session.clear_finished ();
+            }
+        });
 
         backend.notify["job-type"].connect (update_overlaybar_label);
 
@@ -238,6 +247,15 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
         }
 
         toast.send_notification ();
+    }
+
+    // The updates view says what is happening in place
+    private void update_overlaybar_active () {
+        // The backend reports from its own thread
+        Idle.add_once (() => {
+            overlaybar.active = AppCenterCore.FlatpakBackend.get_default ().working &&
+                navigation_view.visible_page != installed_view;
+        });
     }
 
     private void update_overlaybar_label () {

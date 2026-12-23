@@ -19,12 +19,22 @@
 public class AppCenter.Widgets.SizeLabel : Gtk.Box {
     public uint64 size {
         set {
-            var human_size = GLib.format_size (value);
-            size_label.label = _("Up to %s").printf (human_size);
-
-            revealer.reveal_child = value > 0;
+            set_sizes (value, 0);
         }
      }
+
+    /* A runtime the computer does not have yet is shown apart from the app */
+    public void set_sizes (uint64 app, uint64 runtime) {
+        if (runtime > 0) {
+            size_label.label = _("App up to %s · Runtime up to %s").printf (
+                GLib.format_size (app), GLib.format_size (runtime)
+            );
+        } else {
+            size_label.label = _("Up to %s").printf (GLib.format_size (app));
+        }
+
+        revealer.reveal_child = app + runtime > 0;
+    }
 
     private Gtk.Label size_label;
     private Gtk.Image icon;

@@ -862,7 +862,8 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
             return;
         }
 
-        size_label.size = yield package.get_download_size_including_deps ();
+        var plan = yield package.get_install_plan ();
+        size_label.set_sizes (plan.own_size, plan.shared_size);
 
         ContentType? runtime_warning = null;
         switch (package.runtime_status) {

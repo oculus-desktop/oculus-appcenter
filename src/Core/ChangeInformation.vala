@@ -29,7 +29,16 @@ public class AppCenterCore.ChangeInformation : Object {
         FINISHED
     }
 
-    public Gee.ArrayList<string> updatable_packages { get; private set; }
+    public Gee.ArrayList<string> updatable_packages { get; set; }
+    /* What an update of this package downloads. Empty until it has been worked out. */
+    public DownloadPlan plan { get; set; }
+    /* The version that is installed now, when an update replaces it */
+    public string? installed_version { get; set; }
+
+    /* One ref of the running operation moved, on the main thread. bytes is what was downloaded of it so far. */
+    public signal void ref_progress (string key, double fraction, uint64 bytes);
+
+    private ProgressTracker tracker;
 
     public ActionGroup action_group { get; private set; }
 
@@ -37,13 +46,13 @@ public class AppCenterCore.ChangeInformation : Object {
     public double progress { public get; private set; default=0.0f; }
     public Status status { public get; private set; default=Status.UNKNOWN; }
     public string status_description { public get; private set; default=_("Waiting"); }
-    public uint64 size;
 
     private SimpleAction cancel_action;
 
     construct {
         updatable_packages = new Gee.ArrayList<string> ();
-        size = 0;
+        plan = new DownloadPlan ();
+        tracker = new ProgressTracker ();
 
         cancel_action = new SimpleAction (CANCEL_ACTION_NAME, null);
         cancel_action.activate.connect (cancel);
@@ -61,6 +70,10 @@ public class AppCenterCore.ChangeInformation : Object {
         cancel_action.set_enabled (true);
         cancellable = new Cancellable ();
         progress = 0.0f;
+        tracker = new ProgressTracker ();
+        foreach (var item in plan.get_items ()) {
+            tracker.expect (item.key, item.size);
+        }
         status = Status.WAITING;
         status_description = _("Waiting");
     }
@@ -80,9 +93,9 @@ public class AppCenterCore.ChangeInformation : Object {
     }
 
     public void clear_update_info () {
-         updatable_packages.clear ();
-         size = 0;
-     }
+        updatable_packages = new Gee.ArrayList<string> ();
+        plan = new DownloadPlan ();
+    }
 
     public void reset_progress () {
         status = Status.UNKNOWN;
@@ -93,17 +106,27 @@ public class AppCenterCore.ChangeInformation : Object {
     /**
      * This method is thread safe. It will queue any updates on the main thread.
      */
-    public void callback (string status_description, double progress, Status status) {
+    public void callback (
+        string status_description, Status status, string key, uint64 size, double fraction, uint64 bytes
+    ) {
         Idle.add (() => {
+            /* A late report must not bring back an operation that is over */
+            if (!cancel_action.enabled) {
+                return Source.REMOVE;
+            }
+
             if (this.status_description != status_description || this.status != status) {
                 this.status_description = status_description;
                 this.status = status;
             }
 
-            if (this.progress != progress) {
-                this.progress = progress;
+            tracker.expect (key, size);
+            tracker.report (key, fraction);
+            if (this.progress != tracker.fraction) {
+                this.progress = tracker.fraction;
             }
 
+            ref_progress (key, fraction, bytes);
             return Source.REMOVE;
         });
     }

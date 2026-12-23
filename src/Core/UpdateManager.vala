@@ -27,7 +27,7 @@ public class AppCenterCore.UpdateManager : Object {
     public bool can_update_all {
         get {
             unowned var fp_client = FlatpakBackend.get_default ();
-            return !updating_all &&
+            return !updating_all && !session.running &&
                 fp_client.updatable_packages.get_n_items () - fp_client.n_unpaid_updatable_packages > 0;
         }
     }
@@ -45,7 +45,13 @@ public class AppCenterCore.UpdateManager : Object {
     private bool refresh_required = false;
     private uint refresh_timeout_id = 0;
 
+    public UpdateSession session { get; private set; }
+
     construct {
+        session = new UpdateSession ();
+        // Never asked from here: this also runs by itself
+        session.held.connect (notify_held);
+
         last_refresh_time = new DateTime.from_unix_utc (AppCenter.App.settings.get_int64 ("last-refresh-time"));
 
         unowned var fp_client = FlatpakBackend.get_default ();
@@ -132,6 +138,7 @@ public class AppCenterCore.UpdateManager : Object {
         unowned var app = Application.get_default ();
         ((SimpleAction) app.lookup_action ("refresh")).set_enabled (false);
         refreshing = true;
+        session.clear_finished ();
 
         unowned var fp_client = FlatpakBackend.get_default ();
 
@@ -189,42 +196,15 @@ public class AppCenterCore.UpdateManager : Object {
         }
     }
 
+    /* Installs everything on offer. One app that fails does not stop the others; its row says what happened. */
     public async void update_all () {
         if (!can_update_all) {
             return;
         }
 
         updating_all = true;
-        try {
-            var updates = FlatpakBackend.get_default ().updatable_packages;
-            for (int i = (int) updates.get_n_items () - 1; i >= 0; i--) {
-                var package = (Package) updates.get_item (i);
-                if (!package.should_pay) {
-                    debug ("Update: %s", package.name);
-                    try {
-                        yield package.update ();
-                    } catch (IOError.CANCELLED e) {
-                        throw e;
-                    } catch (Error e) {
-                        if ((yield AppAccess.held (package)) == null) {
-                            throw e;
-                        }
-                        // Never asked from here: this also runs by itself. The others still update.
-                        notify_held (package);
-                    }
-                }
-            }
-        } catch (IOError.CANCELLED e) {
-            // Cancelled so just ignore and don't throw an error
-        } catch (Error e) {
-            var fail_dialog = new UpgradeFailDialog (null, e.message) {
-                modal = true,
-                transient_for = ((Gtk.Application) GLib.Application.get_default ()).active_window
-            };
-            fail_dialog.present ();
-        } finally {
-            updating_all = false;
-        }
+        yield session.run_all ();
+        updating_all = false;
     }
 
     private void notify_held (Package package) {

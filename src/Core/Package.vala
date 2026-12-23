@@ -871,15 +871,15 @@ public class AppCenterCore.Package : Object {
         return screenshots;
     }
 
-    public async uint64 get_download_size_including_deps () {
-        uint64 size = 0;
+    /* What installing this app downloads: its own refs and the runtimes and extensions it brings */
+    public async DownloadPlan get_install_plan () {
         try {
-            size = yield AppCenterCore.FlatpakBackend.get_default ().get_download_size (this, null);
+            return yield AppCenterCore.FlatpakBackend.get_default ().get_download_plan (this, null);
         } catch (Error e) {
             warning ("Error getting download size: %s", e.message);
         }
 
-        return size;
+        return new DownloadPlan ();
     }
 
     public static int compare_newest_release (Object obj1, Object obj2) {

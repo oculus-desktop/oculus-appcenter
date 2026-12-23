@@ -6,68 +6,24 @@
  *              Jeremy Wootten <jeremy@elementaryos.org>
  */
 
-/** AppList for the Updates View. Sorts update_available first and shows headers.
- * Does not show Uninstall Button **/
+/** The updates view: a summary of what updates are doing, the updates themselves, then what is installed. */
 public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
-    private Granite.Box updatable_header;
     private Granite.HeaderLabel in_progress_header;
     private Granite.HeaderLabel installed_header;
 
     private Gtk.SizeGroup action_button_group;
-
-    private uint updated_label_timeout_id = 0;
+    private AppCenterCore.UpdateSession session;
 
     construct {
-        var update_manager = AppCenterCore.UpdateManager.get_default ();
         unowned var flatpak_backend = AppCenterCore.FlatpakBackend.get_default ();
-
-        var updatable_header_label = new Granite.HeaderLabel (_("Available Updates")) {
-            hexpand = true
-        };
-        flatpak_backend.updatable_packages.bind_property (
-            "n-items", updatable_header_label, "label", SYNC_CREATE,
-            (binding, from_value, ref to_value) => {
-                var n_updatable_packages = from_value.get_uint ();
-
-                to_value.set_string (ngettext (
-                    "%u Available Update",
-                    "%u Available Updates",
-                    n_updatable_packages
-                ).printf (n_updatable_packages));
-
-                return true;
-            }
-        );
-        flatpak_backend.bind_property (
-            "updates-size", updatable_header_label, "secondary-text", SYNC_CREATE,
-            (binding, from_value, ref to_value) => {
-                to_value.set_string (_("Up to %s").printf (
-                    GLib.format_size (from_value.get_uint64 ())
-                ));
-
-                return true;
-            }
-        );
-
-        var update_all_button = new Gtk.Button.with_label (_("Update All")) {
-            valign = Gtk.Align.CENTER,
-            action_name = "app.update-all"
-        };
-        update_all_button.add_css_class (Granite.CssClass.SUGGESTED);
-
-        updatable_header = new Granite.Box (HORIZONTAL) {
-            margin_end = 6,
-            margin_start = 6
-        };
-        updatable_header.append (updatable_header_label);
-        updatable_header.append (update_all_button);
+        session = AppCenterCore.UpdateManager.get_default ().session;
 
         in_progress_header = new Granite.HeaderLabel (_("In Progress")) {
             margin_end = 6,
             margin_start = 6
         };
 
-        installed_header = new Granite.HeaderLabel (_("Up to Date")) {
+        installed_header = new Granite.HeaderLabel (_("Installed")) {
             margin_end = 6,
             margin_start = 6
         };
@@ -77,16 +33,23 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
             new Gtk.CustomSorter ((CompareDataFunc<GLib.Object>) AppCenterCore.Package.compare_newest_release)
         );
 
+        // Whatever has a row among the updates is not listed a second time
+        var outside_updates = new Gtk.CustomFilter ((item) => !session.has_package ((AppCenterCore.Package) item));
+        session.items.items_changed.connect (() => outside_updates.changed (DIFFERENT));
+
         var model_store = new ListStore (typeof (ListModel));
-        model_store.append (flatpak_backend.updatable_packages);
-        model_store.append (flatpak_backend.working_packages);
-        model_store.append (installed_sort_model);
+        model_store.append (session.items);
+        model_store.append (new Gtk.FilterListModel (flatpak_backend.working_packages, outside_updates));
+        model_store.append (new Gtk.FilterListModel (installed_sort_model, outside_updates));
 
         var flatten_model = new Gtk.FlattenListModel (model_store);
         var selection_model = new Gtk.NoSelection (flatten_model);
 
+        action_button_group = new Gtk.SizeGroup (Gtk.SizeGroupMode.BOTH);
+
         var item_factory = new Gtk.SignalListItemFactory ();
         item_factory.bind.connect (on_item_bind);
+        item_factory.unbind.connect (on_item_unbind);
 
         var header_factory = new Gtk.SignalListItemFactory ();
         header_factory.bind.connect (on_header_bind);
@@ -105,25 +68,20 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
 
         var scrolled = new Gtk.ScrolledWindow () {
             child = clamp,
-            hscrollbar_policy = Gtk.PolicyType.NEVER
+            hscrollbar_policy = Gtk.PolicyType.NEVER,
+            vexpand = true
         };
 
-        action_button_group = new Gtk.SizeGroup (Gtk.SizeGroupMode.BOTH);
-        action_button_group.add_widget (update_all_button);
+        var summary_clamp = new Adw.Clamp () {
+            child = new Widgets.UpdateSummaryCard (),
+            maximum_size = AppInfoView.MAX_WIDTH
+        };
+
+        var content = new Gtk.Box (VERTICAL, 0);
+        content.append (summary_clamp);
+        content.append (scrolled);
 
         var automatic_updates_button = new Granite.SwitchModelButton (_("Automatically Update Apps"));
-
-        var refresh_accellabel = new Granite.AccelLabel.from_action_name (
-            _("Check for Updates"),
-            "app.refresh"
-        );
-
-        var refresh_menuitem = new Gtk.Button () {
-            action_name = "app.refresh",
-            child = refresh_accellabel,
-            sensitive = false
-        };
-        refresh_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
 
         var sources_menuitem = new Gtk.Button () {
             action_name = "app.show-sources",
@@ -133,7 +91,6 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
 
         var menu_popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         menu_popover_box.append (automatic_updates_button);
-        menu_popover_box.append (refresh_menuitem);
         menu_popover_box.append (sources_menuitem);
 
         var menu_popover = new Gtk.Popover () {
@@ -167,7 +124,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         headerbar.pack_end (search_button);
 
         var toolbarview = new Adw.ToolbarView () {
-            content = scrolled
+            content = content
         };
         toolbarview.add_top_bar (headerbar);
         toolbarview.add_css_class (Granite.STYLE_CLASS_VIEW);
@@ -182,60 +139,39 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
             "active",
             SettingsBindFlags.DEFAULT
         );
-
-        map.connect (start_updated_label_timeout);
-        unmap.connect (stop_updated_label_timeout);
-
-        App.settings.changed["last-refresh-time"].connect (set_updated_label);
-    }
-
-    private void set_updated_label () {
-        installed_header.secondary_text = _("Last checked %s").printf (
-            Granite.DateTime.get_relative_datetime (
-                new DateTime.from_unix_local (AppCenter.App.settings.get_int64 ("last-refresh-time"))
-            )
-        );
-    }
-
-    private void start_updated_label_timeout () {
-        if (updated_label_timeout_id == 0) {
-            updated_label_timeout_id = Timeout.add_seconds (60, () => {
-                set_updated_label ();
-                return Source.CONTINUE;
-            });
-        }
-        set_updated_label ();
-    }
-
-    private void stop_updated_label_timeout () {
-        if (updated_label_timeout_id != 0) {
-            Source.remove (updated_label_timeout_id);
-            updated_label_timeout_id = 0;
-        }
     }
 
     private void on_item_bind (Object obj) {
         var list_item = (Gtk.ListItem) obj;
-        var package = (AppCenterCore.Package) list_item.get_item ();
+        var update = list_item.get_item () as AppCenterCore.UpdateItem;
 
-        var row = new Widgets.InstalledPackageRowGrid (package, action_button_group);
-
-        if (package.working || package.update_available) {
-            unowned var update_manager = AppCenterCore.UpdateManager.get_default ();
-            update_manager.bind_property ("updating-all", row, "action-sensitive", SYNC_CREATE | INVERT_BOOLEAN);
+        if (update != null) {
+            var row = new Widgets.UpdateRow (action_button_group);
+            row.bind (update);
+            list_item.set_child (row);
+        } else {
+            var package = (AppCenterCore.Package) list_item.get_item ();
+            list_item.set_child (new Widgets.InstalledPackageRowGrid (package, action_button_group));
         }
+    }
 
-        list_item.set_child (row);
+    private void on_item_unbind (Object obj) {
+        var list_item = (Gtk.ListItem) obj;
+        var row = list_item.get_child () as Widgets.UpdateRow;
+        if (row != null) {
+            row.unbind ();
+        }
     }
 
     private void on_header_bind (Object obj) {
         var header = (Gtk.ListHeader) obj;
-        var package = (AppCenterCore.Package) header.item;
+        var package = header.item as AppCenterCore.Package;
 
-        if (package.working) {
+        // The summary above is the heading of the updates
+        if (package == null) {
+            header.set_child (null);
+        } else if (package.working) {
             header.set_child (in_progress_header);
-        } else if (package.update_available) {
-            header.set_child (updatable_header);
         } else {
             header.set_child (installed_header);
         }
@@ -247,7 +183,9 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
     }
 
     private void on_row_activated (Gtk.ListView list_view, uint pos) {
-        var package = (AppCenterCore.Package) list_view.model.get_item (pos);
+        var object = list_view.model.get_item (pos);
+        var update = object as AppCenterCore.UpdateItem;
+        var package = update != null ? update.package : (AppCenterCore.Package) object;
         activate_action_variant (MainWindow.ACTION_PREFIX + MainWindow.ACTION_SHOW_PACKAGE, package.uid);
     }
 }
