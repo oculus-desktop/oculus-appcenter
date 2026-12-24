@@ -145,6 +145,9 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         var list_item = (Gtk.ListItem) obj;
         var update = list_item.get_item () as AppCenterCore.UpdateItem;
 
+        // A developer tool has no page to open
+        list_item.activatable = update == null || !update.is_tool;
+
         if (update != null) {
             var row = new Widgets.UpdateRow (action_button_group);
             row.bind (update);
@@ -185,6 +188,10 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
     private void on_row_activated (Gtk.ListView list_view, uint pos) {
         var object = list_view.model.get_item (pos);
         var update = object as AppCenterCore.UpdateItem;
+        if (update != null && update.is_tool) {
+            return;
+        }
+
         var package = update != null ? update.package : (AppCenterCore.Package) object;
         activate_action_variant (MainWindow.ACTION_PREFIX + MainWindow.ACTION_SHOW_PACKAGE, package.uid);
     }

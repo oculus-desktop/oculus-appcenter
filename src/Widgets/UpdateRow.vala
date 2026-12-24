@@ -3,13 +3,16 @@
  * SPDX-FileCopyrightText: 2026 Oculus Desktop
  */
 
-/* One app in the updates list. Its height never changes: status and progress take the line under the name. */
+/* One app or developer tool in the updates list. Its height never changes: status and progress take the line under the name. */
 public class AppCenter.Widgets.UpdateRow : Granite.Bin {
     private AppCenterCore.UpdateItem? item;
     private ulong item_handler;
     private ulong session_handler;
 
+    private uint pulse_id;
+
     private AppIcon app_icon;
+    private Gtk.Image tool_icon;
     private Gtk.Label name_label;
     private Gtk.Label status_label;
     private Gtk.ProgressBar progress_bar;
@@ -24,6 +27,11 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
 
     construct {
         app_icon = new AppIcon (48);
+        tool_icon = new Gtk.Image.from_icon_name ("utilities-terminal") {
+            pixel_size = 48,
+            valign = START,
+            visible = false
+        };
 
         // Granite's H3 heading size. HeaderLabel itself is indented inside a list, where it heads a section.
         name_label = new Gtk.Label (null) {
@@ -99,6 +107,7 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
             margin_end = 12
         };
         box.append (app_icon);
+        box.append (tool_icon);
         box.append (text_box);
         box.append (release_button);
         box.append (end_stack);
@@ -126,8 +135,12 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
     public void bind (AppCenterCore.UpdateItem new_item) {
         unbind ();
         item = new_item;
-        app_icon.package = item.package;
-        name_label.label = item.is_components ? _("App Components") : item.package.name;
+        app_icon.visible = !item.is_tool;
+        tool_icon.visible = item.is_tool;
+        if (!item.is_tool) {
+            app_icon.package = item.package;
+        }
+        name_label.label = item.is_components ? _("App Components") : item.name;
         item_handler = item.notify.connect (() => update ());
         session_handler = AppCenterCore.UpdateManager.get_default ().session.changed.connect (update);
         update ();
@@ -139,6 +152,20 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
             AppCenterCore.UpdateManager.get_default ().session.disconnect (session_handler);
             item = null;
         }
+        pulse (false);
+    }
+
+    /* For work that does not say how far along it is */
+    private void pulse (bool on) {
+        if (on && pulse_id == 0) {
+            pulse_id = Timeout.add (100, () => {
+                progress_bar.pulse ();
+                return Source.CONTINUE;
+            });
+        } else if (!on && pulse_id != 0) {
+            Source.remove (pulse_id);
+            pulse_id = 0;
+        }
     }
 
     private void update () {
@@ -148,6 +175,11 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
         var page = "button";
         var status = "";
         var error = false;
+
+        if (item.is_tool) {
+            update_tool ();
+            return;
+        }
 
         switch (item.state) {
             case READY:
@@ -204,15 +236,7 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
                 break;
         }
 
-        status_label.label = status;
-        status_label.tooltip_text = error ? item.error_message : null;
-        if (error) {
-            status_label.add_css_class (Granite.CssClass.ERROR);
-            status_label.remove_css_class (Granite.CssClass.DIM);
-        } else {
-            status_label.add_css_class (Granite.CssClass.DIM);
-            status_label.remove_css_class (Granite.CssClass.ERROR);
-        }
+        show_status (status, error);
 
         progress_bar.visible = item.state == ACTIVE;
         progress_bar.fraction = item.fraction;
@@ -222,6 +246,67 @@ public class AppCenter.Widgets.UpdateRow : Granite.Bin {
         end_stack.visible_child_name = page;
 
         release_button.visible = !item.is_components && item.package.get_newest_release () != null;
+    }
+
+    private void show_status (string status, bool error) {
+        status_label.label = status;
+        status_label.tooltip_text = error ? item.error_message : null;
+        if (error) {
+            status_label.add_css_class (Granite.CssClass.ERROR);
+            status_label.remove_css_class (Granite.CssClass.DIM);
+        } else {
+            status_label.add_css_class (Granite.CssClass.DIM);
+            status_label.remove_css_class (Granite.CssClass.ERROR);
+        }
+    }
+
+    private void update_tool () {
+        var button_label = "";
+        var page = "button";
+        var status = "";
+        var error = false;
+
+        switch (item.state) {
+            case READY:
+                status = "%s · %s → %s".printf (_("Developer tool"), item.old_version, item.new_version);
+                button_label = _("Update");
+                break;
+            case WAITING:
+                status = _("Waiting");
+                button_label = _("Skip");
+                break;
+            case ACTIVE:
+                var stopping = item.cancellable.is_cancelled ();
+                status = stopping ? _("Stopping…") : _("Updating…");
+                button_label = _("Skip");
+                if (stopping) {
+                    page = "none";
+                }
+                break;
+            case DONE:
+                status = _("Updated to %s").printf (item.new_version);
+                page = "done";
+                break;
+            case SKIPPED:
+                status = _("Skipped");
+                button_label = _("Update");
+                break;
+            case FAILED:
+                status = short_error (item.error_message);
+                error = true;
+                button_label = _("Retry");
+                break;
+            default:
+                break;
+        }
+
+        show_status (status, error);
+        progress_bar.visible = item.state == ACTIVE;
+        pulse (item.state == ACTIVE);
+        details_button.visible = false;
+        release_button.visible = false;
+        action_button.label = button_label;
+        end_stack.visible_child_name = page;
     }
 
     private string idle_status () {

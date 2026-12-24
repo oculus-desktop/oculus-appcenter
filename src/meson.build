@@ -16,6 +16,7 @@ appcenter_files = files(
     'Core/FlatpakBackend.vala',
     'Core/HttpClient.vala',
     'Core/Job.vala',
+    'Core/MiseBackend.vala',
     'Core/Houston.vala',
     'Core/ODRSProvider.vala',
     'Core/Package.vala',

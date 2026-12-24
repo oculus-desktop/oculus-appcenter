@@ -16,7 +16,9 @@ public class AppCenterCore.UpdateItem : Object {
         HELD
     }
 
-    public Package package { get; construct; }
+    /* Null for a mise tool */
+    public Package? package { get; construct; }
+    public string? tool_name { get; construct; }
     /* The row for runtimes and extensions, whose package is the backend's runtime updates */
     public bool is_components { get; construct; }
 
@@ -28,11 +30,30 @@ public class AppCenterCore.UpdateItem : Object {
     public string? new_version { get; set; }
     public string? error_message { get; set; }
 
+    /* Stops the upgrade of a tool */
+    internal Cancellable? cancellable;
+
+    public bool is_tool {
+        get {
+            return tool_name != null;
+        }
+    }
+
+    public string name {
+        get {
+            return is_tool ? tool_name : package.name;
+        }
+    }
+
     /* Refs this row downloads */
     internal DownloadPlan plan = new DownloadPlan ();
 
     public UpdateItem (Package package, bool is_components) {
         Object (package: package, is_components: is_components);
+    }
+
+    public UpdateItem.for_tool (string tool_name) {
+        Object (tool_name: tool_name, is_components: false);
     }
 
     public bool finished {
@@ -45,6 +66,9 @@ public class AppCenterCore.UpdateItem : Object {
 /* The updates on offer and, while they install, how far along they are. Rows are only added or removed when the set
  * of updates changes, never because one of them made progress. */
 public class AppCenterCore.UpdateSession : Object {
+    /* mise does not say how much it downloads. For overall progress a tool counts as much as this. */
+    private const uint64 TOOL_WEIGHT = 50 * 1000 * 1000;
+
     public GLib.ListStore items { get; private set; }
 
     public bool running { get; private set; }
@@ -80,6 +104,7 @@ public class AppCenterCore.UpdateSession : Object {
         unowned var backend = FlatpakBackend.get_default ();
         backend.updatable_packages.items_changed.connect (() => sync_soon ());
         backend.updates_checked.connect (sync);
+        MiseBackend.get_default ().changed.connect (sync);
     }
 
     private uint sync_id;
@@ -198,19 +223,60 @@ public class AppCenterCore.UpdateSession : Object {
             }
         }
 
+        unowned var mise = MiseBackend.get_default ();
+        foreach (var tool in mise.outdated) {
+            var item = find_tool (tool.name);
+            if (item == null) {
+                item = new UpdateItem.for_tool (tool.name);
+                describe_tool (item, tool);
+                items.append (item);
+            } else {
+                if (item.finished) {
+                    reset (item);
+                }
+                if (item.state == READY) {
+                    describe_tool (item, tool);
+                }
+            }
+        }
+
         for (int i = (int) items.n_items - 1; i >= 0; i--) {
             var item = (UpdateItem) items.get_item (i);
-            var wanted = item.is_components ?
-                runtimes != null || shared.total_size > 0 :
-                item.package in updatable;
+            bool wanted;
+            if (item.is_tool) {
+                wanted = mise.lookup (item.tool_name) != null;
+            } else if (item.is_components) {
+                wanted = runtimes != null || shared.total_size > 0;
+            } else {
+                wanted = item.package in updatable;
+            }
 
             // Finished rows stay to show what happened, until the list is cleared
-            if (!wanted && item.state == READY && !item.package.working) {
+            if (!wanted && item.state == READY && (item.is_tool || !item.package.working)) {
                 remove (i);
             }
         }
 
         changed ();
+    }
+
+    private UpdateItem? find_tool (string name) {
+        for (uint i = 0; i < items.n_items; i++) {
+            var item = (UpdateItem) items.get_item (i);
+            if (item.tool_name == name) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private static void describe_tool (UpdateItem item, MiseTool tool) {
+        item.old_version = tool.current;
+        item.new_version = tool.latest;
+    }
+
+    private static string tool_key (UpdateItem item) {
+        return "tool/%s".printf (item.tool_name);
     }
 
     private void reset (UpdateItem item) {
@@ -238,7 +304,9 @@ public class AppCenterCore.UpdateSession : Object {
 
     private void remove (uint position) {
         var item = (UpdateItem) items.get_item (position);
-        item.package.notify["state"].disconnect (on_package_state_changed);
+        if (!item.is_tool) {
+            item.package.notify["state"].disconnect (on_package_state_changed);
+        }
         if (item == components) {
             components = null;
         }
@@ -281,7 +349,7 @@ public class AppCenterCore.UpdateSession : Object {
     private void mirror_progress (Object object, ParamSpec pspec) {
         for (uint i = 0; i < items.n_items; i++) {
             var item = (UpdateItem) items.get_item (i);
-            if (item.package.change_information == object) {
+            if (!item.is_tool && item.package.change_information == object) {
                 item.fraction = item.package.change_information.progress;
             }
         }
@@ -324,6 +392,10 @@ public class AppCenterCore.UpdateSession : Object {
         foreach (var entry in item.plan.get_items ()) {
             tracker.expect (entry.key, entry.size);
         }
+        if (item.is_tool) {
+            item.cancellable = new Cancellable ();
+            tracker.expect (tool_key (item), TOOL_WEIGHT);
+        }
 
         // Runtimes go first, so that each is downloaded once and under its own row. A row with only new
         // runtimes has no step of its own: the apps that need them bring them.
@@ -340,7 +412,13 @@ public class AppCenterCore.UpdateSession : Object {
     /* Leaves one row out and carries on with the rest */
     public void skip (UpdateItem item) {
         if (item.state == ACTIVE) {
-            item.package.change_information.action_group.activate_action (ChangeInformation.CANCEL_ACTION_NAME, null);
+            if (item.is_tool) {
+                item.cancellable.cancel ();
+            } else {
+                item.package.change_information.action_group.activate_action (
+                    ChangeInformation.CANCEL_ACTION_NAME, null
+                );
+            }
             changed ();
         } else if (queue.remove (item)) {
             item.state = SKIPPED;
@@ -363,10 +441,17 @@ public class AppCenterCore.UpdateSession : Object {
 
     // Work that is not going to happen leaves the totals, unless another row still needs it
     private void drop (UpdateItem item) {
+        if (item.is_tool) {
+            tracker.forget (tool_key (item));
+            return;
+        }
+
         foreach (var entry in item.plan.get_items ()) {
             var needed = false;
             foreach (var other in queue) {
-                if (other.is_components) {
+                if (other.is_tool) {
+                    continue;
+                } else if (other.is_components) {
                     needed = needed || other.package.change_information.plan.lookup (entry.key) != null;
                 } else {
                     needed = needed || needs (other, entry.key);
@@ -406,7 +491,34 @@ public class AppCenterCore.UpdateSession : Object {
         sync ();
     }
 
+    private async void run_tool (UpdateItem item) {
+        item.state = ACTIVE;
+        changed ();
+
+        try {
+            yield MiseBackend.get_default ().upgrade (item.tool_name, item.cancellable);
+            tracker.report (tool_key (item), 1.0);
+            fraction = tracker.fraction;
+            item.fraction = 1;
+            item.state = DONE;
+        } catch (IOError.CANCELLED e) {
+            item.state = SKIPPED;
+            drop (item);
+        } catch (Error e) {
+            item.error_message = e.message;
+            item.state = FAILED;
+            drop (item);
+        }
+
+        changed ();
+    }
+
     private async void run_item (UpdateItem item) {
+        if (item.is_tool) {
+            yield run_tool (item);
+            return;
+        }
+
         var package = item.package;
         var change_info = package.change_information;
 
@@ -545,7 +657,7 @@ public class AppCenterCore.UpdateSession : Object {
         var outstanding = components.package.update_available;
         for (uint i = 0; i < items.n_items; i++) {
             var item = (UpdateItem) items.get_item (i);
-            if (!item.is_components && item.state != DONE) {
+            if (!item.is_components && !item.is_tool && item.state != DONE) {
                 foreach (var entry in item.package.change_information.plan.get_items ()) {
                     outstanding = outstanding || entry.shared;
                 }
@@ -564,7 +676,7 @@ public class AppCenterCore.UpdateSession : Object {
     private void forget_downloaded () {
         for (uint i = 0; i < items.n_items; i++) {
             var item = (UpdateItem) items.get_item (i);
-            if (item.is_components || item.state == DONE) {
+            if (item.is_components || item.is_tool || item.state == DONE) {
                 continue;
             }
 

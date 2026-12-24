@@ -4,6 +4,7 @@ core_tests = executable(
     'Core/Compatibility.vala',
     'Core/DownloadPlan.vala',
     'Core/Houston.vala',
+    'Core/Mise.vala',
     'Core/Stripe.vala',
     'CoreTest.vala',
     'MockHttpClient.vala',
@@ -12,8 +13,9 @@ core_tests = executable(
     meson.project_source_root() + '/src/Core/DownloadPlan.vala',
     meson.project_source_root() + '/src/Core/Houston.vala',
     meson.project_source_root() + '/src/Core/HttpClient.vala',
+    meson.project_source_root() + '/src/Core/MiseBackend.vala',
     meson.project_source_root() + '/src/Core/Stripe.vala',
-    dependencies: core_deps + [gee]
+    dependencies: core_deps + [gee, posix]
 )
 
 integration_tests = executable(

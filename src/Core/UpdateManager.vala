@@ -22,13 +22,18 @@ public class AppCenterCore.UpdateManager : Object {
 
     private const int SECONDS_BETWEEN_REFRESHES = 60 * 60 * 24;
 
+    /* Apps and developer tools with an update, for the badges */
+    public uint n_updates { get; private set; }
+
     public bool refreshing { get; private set; default = false; }
 
     public bool can_update_all {
         get {
             unowned var fp_client = FlatpakBackend.get_default ();
-            return !updating_all && !session.running &&
-                fp_client.updatable_packages.get_n_items () - fp_client.n_unpaid_updatable_packages > 0;
+            return !updating_all && !session.running && (
+                fp_client.updatable_packages.get_n_items () - fp_client.n_unpaid_updatable_packages > 0 ||
+                MiseBackend.get_default ().n_outdated > 0
+            );
         }
     }
 
@@ -57,6 +62,7 @@ public class AppCenterCore.UpdateManager : Object {
         unowned var fp_client = FlatpakBackend.get_default ();
         fp_client.updatable_packages.items_changed.connect (on_updatable_packages_changed);
         fp_client.notify["n-unpaid-updatable-packages"].connect (() => notify_property ("can-update-all"));
+        MiseBackend.get_default ().changed.connect (on_updatable_packages_changed);
 
         AppCenter.App.settings.changed["automatic-updates"].connect (on_automatic_updates_changed);
 
@@ -72,16 +78,16 @@ public class AppCenterCore.UpdateManager : Object {
     }
 
     private void on_updatable_packages_changed () {
+        n_updates = FlatpakBackend.get_default ().updatable_packages.get_n_items () +
+            MiseBackend.get_default ().n_outdated;
         notify_property ("can-update-all");
         update_badge.begin ();
     }
 
     private async void update_badge () {
-        var n_updatable_packages = FlatpakBackend.get_default ().updatable_packages.get_n_items ();
-
         try {
-            yield Granite.Services.Application.set_badge (n_updatable_packages);
-            yield Granite.Services.Application.set_badge_visible (n_updatable_packages != 0);
+            yield Granite.Services.Application.set_badge (n_updates);
+            yield Granite.Services.Application.set_badge_visible (n_updates != 0);
         } catch (Error e) {
             warning ("Error setting updates badge: %s", e.message);
         }
@@ -170,19 +176,18 @@ public class AppCenterCore.UpdateManager : Object {
         unowned FlatpakBackend fp_client = FlatpakBackend.get_default ();
 
         yield fp_client.get_updates ();
+        // Before deciding: its rows are what an automatic update goes through
+        yield MiseBackend.get_default ().check ();
 
         if (AppCenter.App.settings.get_boolean ("automatic-updates")) {
             yield update_all ();
         } else {
             var application = Application.get_default ();
-            var n_updatable_packages = fp_client.updatable_packages.get_n_items ();
-            if (n_updatable_packages > 0) {
-                var title = ngettext ("Update Available", "Updates Available", n_updatable_packages);
-                var body = ngettext (
-                    "%u app update is available",
-                    "%u app updates are available",
-                    n_updatable_packages
-                ).printf (n_updatable_packages);
+            if (n_updates > 0) {
+                var title = ngettext ("Update Available", "Updates Available", n_updates);
+                var body = MiseBackend.get_default ().n_outdated > 0 ?
+                    ngettext ("%u update is available", "%u updates are available", n_updates).printf (n_updates) :
+                    ngettext ("%u app update is available", "%u app updates are available", n_updates).printf (n_updates);
 
                 var notification = new Notification (title);
                 notification.set_body (body);

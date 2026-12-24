@@ -128,7 +128,7 @@ public class AppCenter.Widgets.UpdateSummaryCard : Granite.Bin {
         } else if (session.running) {
             var item = session.current;
             if (item != null) {
-                var name = item.is_components ? _("App Components") : item.package.name;
+                var name = item.is_components ? _("App Components") : item.name;
                 title = _("Updating %u of %u: %s").printf (session.position, session.total, name);
             } else {
                 title = _("Updating…");
@@ -138,7 +138,9 @@ public class AppCenter.Widgets.UpdateSummaryCard : Granite.Bin {
             title = _("Checking for Updates…");
             detail = last_checked ();
         } else if (failed > 0) {
-            title = ngettext ("%u App Could Not Be Updated", "%u Apps Could Not Be Updated", failed).printf (failed);
+            title = ngettext (
+                "%u Update Could Not Be Installed", "%u Updates Could Not Be Installed", failed
+            ).printf (failed);
             detail = done > 0 ?
                 ngettext ("%u updated", "%u updated", done).printf (done) : last_checked ();
         } else if (ready > 0) {
