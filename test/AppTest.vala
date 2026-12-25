@@ -275,9 +275,14 @@ private void searching () {
     assert_cmpstr (((AppCenter.Views.AppInfoView) page ()).package.name, CompareOperator.EQ, "Example Paint");
     navigation ().pop ();
 
+    // There is nothing to scroll to, and GTK complains if asked to
+    var complaints = 0;
+    var handler = Log.set_handler ("Gtk", LogLevelFlags.LEVEL_CRITICAL, () => complaints++);
     entry.text = "nothing like this";
     until ("no results", () => grid.model.get_n_items () == 0);
     assert_true ("No Apps Found" in texts (view));
+    Log.remove_handler ("Gtk", handler);
+    assert_cmpint (complaints, CompareOperator.EQ, 0);
 
     assert_cmpint (backend ().search_applications ("Shoot", null).size, CompareOperator.EQ, 1);
 }
@@ -414,6 +419,24 @@ private void install_and_uninstall () {
         assert_not_reached ();
     } catch (Error e) {
         assert_nonnull (e.message);
+    }
+}
+
+private void an_authors_app_from_another_source () {
+    // Installed from each source in turn, whichever of them would otherwise be listed
+    foreach (var source in backend ().get_packages_for_component_id ("com.example.Paint").to_array ()) {
+        source.install.begin ();
+        until ("the install", () => source.installed && !source.working);
+
+        foreach (var found in backend ().get_packages_by_author_id ("org.other", 10)) {
+            assert_true (found == source);
+        }
+        foreach (var found in backend ().get_packages_by_author ("Other People", 10)) {
+            assert_true (found == source);
+        }
+
+        source.uninstall.begin ();
+        until ("the removal", () => !source.installed && !source.working);
     }
 }
 
@@ -764,6 +787,7 @@ private void add_scenarios () {
     Test.add_func ("/app/page-editor", the_editors_page);
     Test.add_func ("/app/page-screenshot-gone", a_screenshot_that_is_gone);
     Test.add_func ("/app/install", install_and_uninstall);
+    Test.add_func ("/app/author-source", an_authors_app_from_another_source);
     Test.add_func ("/app/hide", hiding_an_app);
     Test.add_func ("/app/failures", toasts_and_failures);
     Test.add_func ("/app/repair", repairing);

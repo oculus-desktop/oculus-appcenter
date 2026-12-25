@@ -171,9 +171,8 @@ public class AppCenter.SearchView : Adw.NavigationPage {
     }
 
     private void on_items_changed () {
-        grid_view.scroll_to (0, NONE, null);
-
         if (selection_model.n_items > 0) {
+            grid_view.scroll_to (0, NONE, null);
             stack.visible_child = scrolled;
         } else {
             stack.visible_child = alert_view;

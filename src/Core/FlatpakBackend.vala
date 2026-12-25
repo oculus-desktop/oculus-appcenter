@@ -721,19 +721,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             if (package.component.get_developer ().get_name () == author) {
                 package_ids.add (package.component.id);
 
-                AppCenterCore.Package? user_package = null;
-                foreach (var origin_package in package.origin_packages) {
-                    if (((FlatpakPackage) origin_package).installation == user_installation) {
-                        user_package = origin_package;
-                        break;
-                    }
-                }
-
-                if (user_package != null) {
-                    packages.add (user_package);
-                } else {
-                    packages.add (package);
-                }
+                // The source it is installed from: another one would offer to install it again, which fails
+                packages.add (get_package_for_component_id (package.component.id));
             }
         }
 
@@ -756,19 +745,8 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
             if (package.component.get_developer ().get_id () == author_id) {
                 package_ids.add (package.component.id);
 
-                AppCenterCore.Package? user_package = null;
-                foreach (var origin_package in package.origin_packages) {
-                    if (((FlatpakPackage) origin_package).installation == user_installation) {
-                        user_package = origin_package;
-                        break;
-                    }
-                }
-
-                if (user_package != null) {
-                    packages.add (user_package);
-                } else {
-                    packages.add (package);
-                }
+                // The source it is installed from: another one would offer to install it again, which fails
+                packages.add (get_package_for_component_id (package.component.id));
             }
         }
 
