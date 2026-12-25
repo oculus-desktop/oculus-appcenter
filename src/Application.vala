@@ -348,7 +348,7 @@ public class AppCenter.App : Gtk.Application {
                     offer_access_or_fail.begin (package, error.message);
                     break;
                 case REMOVING:
-                    var dialog = new UninstallFailDialog (package, (owned) error.message);
+                    var dialog = new UninstallFailDialog (package, error.message);
                     dialog.present ();
                     break;
                 default:

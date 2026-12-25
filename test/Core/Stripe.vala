@@ -33,13 +33,13 @@ void add_stripe_tests () {
             caught_error = e;
         }
 
-        assert (request != null);
-        assert (caught_error == null);
-        assert (request.card_number == "4242424242424242");
-        assert (request.card_exp_month == 12);
-        assert (request.card_exp_year == 2023);
-        assert (request.card_cvc == "123");
-        assert (request.stripe_key == "pk_test_123456");
+        assert_nonnull (request);
+        assert_true (caught_error == null);
+        assert_cmpstr (request.card_number, CompareOperator.EQ, "4242424242424242");
+        assert_cmpint ((int) request.card_exp_month, CompareOperator.EQ, 12);
+        assert_cmpint ((int) request.card_exp_year, CompareOperator.EQ, 2023);
+        assert_cmpstr (request.card_cvc, CompareOperator.EQ, "123");
+        assert_cmpstr (request.stripe_key, CompareOperator.EQ, "pk_test_123456");
     });
 
     Test.add_func ("/stripe/token_request_builder/invalid", () => {
@@ -57,9 +57,9 @@ void add_stripe_tests () {
             caught_error = e;
         }
 
-        assert (request == null);
-        assert (caught_error != null);
-        assert (caught_error is AppCenterCore.StripeError.MISSING_PARAMETERS);
+        assert_null (request);
+        assert_true (caught_error != null);
+        assert_true (caught_error is AppCenterCore.StripeError.MISSING_PARAMETERS);
     });
 
     Test.add_func ("/stripe/token_request/build_payload", () => {
@@ -74,12 +74,12 @@ void add_stripe_tests () {
             caught_error = e;
         }
 
-        assert (caught_error == null);
-        assert (parsed.length == 4);
-        assert (parsed["card[number]"] == "4242424242424242");
-        assert (parsed["card[exp_month]"] == "12");
-        assert (parsed["card[exp_year]"] == "2023");
-        assert (parsed["card[cvc]"] == "123");
+        assert_true (caught_error == null);
+        assert_cmpint ((int) parsed.length, CompareOperator.EQ, 4);
+        assert_cmpstr (parsed["card[number]"], CompareOperator.EQ, "4242424242424242");
+        assert_cmpstr (parsed["card[exp_month]"], CompareOperator.EQ, "12");
+        assert_cmpstr (parsed["card[exp_year]"], CompareOperator.EQ, "2023");
+        assert_cmpstr (parsed["card[cvc]"], CompareOperator.EQ, "123");
     });
 
     Test.add_func ("/stripe/token_request/success", () => {
@@ -141,18 +141,18 @@ void add_stripe_tests () {
         });
         loop.run ();
 
-        assert (http_client.request_uri == "https://api.stripe.com/v1/tokens");
-        assert (http_client.headers["Stripe-Version"] == "2023-08-16");
-        assert (http_client.headers["Authorization"] == "Bearer pk_test_123456");
+        assert_cmpstr (http_client.request_uri, CompareOperator.EQ, "https://api.stripe.com/v1/tokens");
+        assert_cmpstr (http_client.headers["Stripe-Version"], CompareOperator.EQ, "2023-08-16");
+        assert_cmpstr (http_client.headers["Authorization"], CompareOperator.EQ, "Bearer pk_test_123456");
 
-        assert (caught_error == null);
-        assert (token != null);
-        assert (token.error == null);
-        assert (token.data != null);
-        assert (token.data.id == "tok_1NuMf52eZvKYlo2ChWEONofg");
-        assert (token.data.object == "token");
-        assert (token.data.livemode == false);
-        assert (token.data.used == false);
+        assert_true (caught_error == null);
+        assert_nonnull (token);
+        assert_null (token.error);
+        assert_nonnull (token.data);
+        assert_cmpstr (token.data.id, CompareOperator.EQ, "tok_1NuMf52eZvKYlo2ChWEONofg");
+        assert_cmpstr (token.data.object, CompareOperator.EQ, "token");
+        assert_false (token.data.livemode);
+        assert_false (token.data.used);
     });
 
     Test.add_func ("/stripe/token_request/error", () => {
@@ -186,13 +186,13 @@ void add_stripe_tests () {
         });
         loop.run ();
 
-        assert (http_client.request_uri == "https://api.stripe.com/v1/tokens");
-        assert (http_client.headers["Stripe-Version"] == "2023-08-16");
-        assert (http_client.headers["Authorization"] == "Bearer pk_test_123456");
+        assert_cmpstr (http_client.request_uri, CompareOperator.EQ, "https://api.stripe.com/v1/tokens");
+        assert_cmpstr (http_client.headers["Stripe-Version"], CompareOperator.EQ, "2023-08-16");
+        assert_cmpstr (http_client.headers["Authorization"], CompareOperator.EQ, "Bearer pk_test_123456");
 
-        assert (caught_error == null);
-        assert (token.error != null);
-        assert (token.error.message == "Request validation error: validator 0xc0011ceb10 failed: object property 'card' validation failed: could not validate against any of the constraints");
-        assert (token.error.error_type == "invalid_request_error");
+        assert_true (caught_error == null);
+        assert_nonnull (token.error);
+        assert_cmpstr (token.error.message, CompareOperator.EQ, "Request validation error: validator 0xc0011ceb10 failed: object property 'card' validation failed: could not validate against any of the constraints");
+        assert_cmpstr (token.error.error_type, CompareOperator.EQ, "invalid_request_error");
     });
 }

@@ -51,7 +51,7 @@ public class DBusServer : Object {
 
         if (package == null) {
             var error = new IOError.FAILED ("Failed to find package for '%s' component ID".printf (component_id));
-            new UninstallFailDialog (package, (owned) error.message).present ();
+            new UninstallFailDialog (package, error.message).present ();
             throw error;
         }
 

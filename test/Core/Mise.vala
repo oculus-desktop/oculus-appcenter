@@ -14,12 +14,12 @@ void add_mise_tests () {
             }""");
 
             // Only installed tools, by name
-            assert (tools.size == 2);
-            assert (tools[0].name == "node");
-            assert (tools[1].name == "shfmt");
-            assert (tools[1].current == "3.7.0");
-            assert (tools[1].latest == "3.15.0");
-            assert (AppCenterCore.MiseBackend.parse_outdated ("{}").size == 0);
+            assert_cmpint ((int) tools.size, CompareOperator.EQ, 2);
+            assert_cmpstr (tools[0].name, CompareOperator.EQ, "node");
+            assert_cmpstr (tools[1].name, CompareOperator.EQ, "shfmt");
+            assert_cmpstr (tools[1].current, CompareOperator.EQ, "3.7.0");
+            assert_cmpstr (tools[1].latest, CompareOperator.EQ, "3.15.0");
+            assert_cmpint ((int) AppCenterCore.MiseBackend.parse_outdated ("{}").size, CompareOperator.EQ, 0);
         } catch (Error e) {
             Test.fail_printf ("%s", e.message);
         }
@@ -30,7 +30,7 @@ void add_mise_tests () {
             AppCenterCore.MiseBackend.parse_outdated ("[]");
             Test.fail ();
         } catch (Error e) {
-            assert (e is IOError.INVALID_DATA);
+            assert_true (e is IOError.INVALID_DATA);
         }
     });
 }

@@ -6,6 +6,7 @@ core_tests = executable(
     'Core/Houston.vala',
     'Core/Mise.vala',
     'Core/Stripe.vala',
+    'Assertions.vala',
     'CoreTest.vala',
     'MockHttpClient.vala',
     meson.project_source_root() + '/src/Core/CardUtils.vala',
@@ -45,3 +46,36 @@ ui_tests = executable(
     build_by_default: false
 )
 test('AppCenter UI tests', ui_tests, env: {'GSETTINGS_BACKEND': 'memory'}, timeout: 90)
+
+# The whole program against a throwaway Flatpak installation (make-remote.sh builds its remote)
+test_schemas = custom_target(
+    'test-schemas',
+    input: meson.project_source_root() / 'data' / 'com.oculusdesktop.software.gschema.xml',
+    output: 'gschemas.compiled',
+    command: [find_program('glib-compile-schemas'), '--strict', '--targetdir=@OUTDIR@',
+              meson.project_source_root() / 'data'],
+    build_by_default: false
+)
+
+app_tests = executable(
+    meson.project_name() + '-app-tests',
+    'Helpers.vala',
+    'AppTest.vala',
+    appcenter_files,
+    config_file,
+    css_gresource,
+    icons_gresource,
+    dependencies: dependencies,
+    vala_args: args,
+    build_by_default: false
+)
+test('AppCenter app tests', app_tests,
+    env: [
+        'GSETTINGS_BACKEND=memory',
+        'GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(),
+        'SOFTWARE_TEST_REMOTE=' + meson.current_source_dir() / 'make-remote.sh'
+    ],
+    depends: test_schemas,
+    is_parallel: false,
+    timeout: 300
+)

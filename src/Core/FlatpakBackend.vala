@@ -46,7 +46,8 @@ public class AppCenterCore.FlatpakPackage : Package {
 
             try {
                 var remote = installation.get_remote_by_name (origin, null);
-                description = remote.get_title ();
+                // A remote added by hand may have no title
+                description = remote.get_title () ?? origin;
             } catch (Error e) {
                 warning ("Unable to fetch remote: %s", description);
             }

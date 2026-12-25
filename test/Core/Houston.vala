@@ -33,13 +33,13 @@ void add_houston_tests () {
             caught_error = e;
         }
 
-        assert (request != null);
-        assert (caught_error == null);
-        assert (request.amount == 100);
-        assert (request.token == "tok_1NxAA7HS9fmgRLTdMytLPrAi");
-        assert (request.app_id == "com.github.elementary.houston");
-        assert (request.stripe_key == "pk_test_123456");
-        assert (request.email == "houston@example.com");
+        assert_nonnull (request);
+        assert_true (caught_error == null);
+        assert_cmpint ((int) request.amount, CompareOperator.EQ, 100);
+        assert_cmpstr (request.token, CompareOperator.EQ, "tok_1NxAA7HS9fmgRLTdMytLPrAi");
+        assert_cmpstr (request.app_id, CompareOperator.EQ, "com.github.elementary.houston");
+        assert_cmpstr (request.stripe_key, CompareOperator.EQ, "pk_test_123456");
+        assert_cmpstr (request.email, CompareOperator.EQ, "houston@example.com");
     });
 
     Test.add_func ("/houston/payment_request_builder/invalid", () => {
@@ -56,8 +56,8 @@ void add_houston_tests () {
             caught_error = e;
         }
 
-        assert (caught_error != null);
-        assert (caught_error is AppCenterCore.HoustonError.MISSING_PARAMETERS);
+        assert_true (caught_error != null);
+        assert_true (caught_error is AppCenterCore.HoustonError.MISSING_PARAMETERS);
     });
 
     Test.add_func ("/houston/payment_request/build_payload", () => {
@@ -78,25 +78,25 @@ void add_houston_tests () {
             parser.load_from_data (payload);
             root = parser.get_root ();
         } catch (Error e) {
-            assert (false);
+            assert_not_reached ();
         }
 
-        assert (root != null);
-        assert (root.get_object ().get_size () == 1);
+        assert_nonnull (root);
+        assert_cmpint ((int) root.get_object ().get_size (), CompareOperator.EQ, 1);
 
         var data = root.get_object ().get_object_member ("data");
-        assert (data.get_size () == 5);
-        assert (data.has_member ("key"));
-        assert (data.has_member ("amount"));
-        assert (data.has_member ("currency"));
-        assert (data.has_member ("email"));
-        assert (data.has_member ("token"));
+        assert_cmpint ((int) data.get_size (), CompareOperator.EQ, 5);
+        assert_true (data.has_member ("key"));
+        assert_true (data.has_member ("amount"));
+        assert_true (data.has_member ("currency"));
+        assert_true (data.has_member ("email"));
+        assert_true (data.has_member ("token"));
 
-        assert (data.get_member ("key").get_string () == "pk_test_123456");
-        assert (data.get_member ("amount").get_int () == 100);
-        assert (data.get_member ("currency").get_string () == "USD");
-        assert (data.get_member ("email").get_string () == "houston@example.com");
-        assert (data.get_member ("token").get_string () == "tok_1NxAA7HS9fmgRLTdMytLPrAi");
+        assert_cmpstr (data.get_member ("key").get_string (), CompareOperator.EQ, "pk_test_123456");
+        assert_cmpint64 ((int64) data.get_member ("amount").get_int (), CompareOperator.EQ, 100);
+        assert_cmpstr (data.get_member ("currency").get_string (), CompareOperator.EQ, "USD");
+        assert_cmpstr (data.get_member ("email").get_string (), CompareOperator.EQ, "houston@example.com");
+        assert_cmpstr (data.get_member ("token").get_string (), CompareOperator.EQ, "tok_1NxAA7HS9fmgRLTdMytLPrAi");
     });
 
     Test.add_func ("/houston/payment_request/send", () => {
@@ -115,16 +115,16 @@ void add_houston_tests () {
             try {
                 request.send.end (res);
             } catch (Error e) {
-                assert (false);
+                assert_not_reached ();
             } finally {
                 loop.quit ();
             }
         });
         loop.run ();
 
-        assert (http_client.request_uri == "https://developer.elementary.io/api/payment/com.github.elementary.houston");
-        assert (http_client.headers["Content-Type"] == "application/vnd.api+json");
-        assert (http_client.headers["Accepts"] == "application/vnd.api+json");
+        assert_cmpstr (http_client.request_uri, CompareOperator.EQ, "https://developer.elementary.io/api/payment/com.github.elementary.houston");
+        assert_cmpstr (http_client.headers["Content-Type"], CompareOperator.EQ, "application/vnd.api+json");
+        assert_cmpstr (http_client.headers["Accepts"], CompareOperator.EQ, "application/vnd.api+json");
 
         var parser = new Json.Parser ();
         Json.Node? root = null;
@@ -133,25 +133,25 @@ void add_houston_tests () {
             parser.load_from_data (http_client.data);
             root = parser.get_root ();
         } catch (Error e) {
-            assert (false);
+            assert_not_reached ();
         }
 
-        assert (root != null);
-        assert (root.get_object ().get_size () == 1);
+        assert_nonnull (root);
+        assert_cmpint ((int) root.get_object ().get_size (), CompareOperator.EQ, 1);
 
         var data = root.get_object ().get_object_member ("data");
-        assert (data.get_size () == 5);
-        assert (data.has_member ("key"));
-        assert (data.has_member ("amount"));
-        assert (data.has_member ("currency"));
-        assert (data.has_member ("email"));
-        assert (data.has_member ("token"));
+        assert_cmpint ((int) data.get_size (), CompareOperator.EQ, 5);
+        assert_true (data.has_member ("key"));
+        assert_true (data.has_member ("amount"));
+        assert_true (data.has_member ("currency"));
+        assert_true (data.has_member ("email"));
+        assert_true (data.has_member ("token"));
 
-        assert (data.get_member ("key").get_string () == "pk_test_123456");
-        assert (data.get_member ("amount").get_int () == 100);
-        assert (data.get_member ("currency").get_string () == "USD");
-        assert (data.get_member ("email").get_string () == "houston@example.com");
-        assert (data.get_member ("token").get_string () == "tok_1NxAA7HS9fmgRLTdMytLPrAi");
+        assert_cmpstr (data.get_member ("key").get_string (), CompareOperator.EQ, "pk_test_123456");
+        assert_cmpint64 ((int64) data.get_member ("amount").get_int (), CompareOperator.EQ, 100);
+        assert_cmpstr (data.get_member ("currency").get_string (), CompareOperator.EQ, "USD");
+        assert_cmpstr (data.get_member ("email").get_string (), CompareOperator.EQ, "houston@example.com");
+        assert_cmpstr (data.get_member ("token").get_string (), CompareOperator.EQ, "tok_1NxAA7HS9fmgRLTdMytLPrAi");
     });
 
     Test.add_func ("/houston/payment_request/send/error", () => {
@@ -178,8 +178,8 @@ void add_houston_tests () {
         });
         loop.run ();
 
-        assert (caught_error != null);
-        assert (caught_error is AppCenterCore.HoustonError.NETWORK_ERROR);
+        assert_true (caught_error != null);
+        assert_true (caught_error is AppCenterCore.HoustonError.NETWORK_ERROR);
     });
 
     Test.add_func ("/houston/payment_request/send/error/invalid_response", () => {
@@ -210,7 +210,7 @@ void add_houston_tests () {
         });
         loop.run ();
 
-        assert (caught_error != null);
-        assert (caught_error is AppCenterCore.HoustonError.SERVER_ERROR);
+        assert_true (caught_error != null);
+        assert_true (caught_error is AppCenterCore.HoustonError.SERVER_ERROR);
     });
 }

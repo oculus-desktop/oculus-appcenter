@@ -15,24 +15,24 @@ void add_soup_client_tests () {
             try {
                 response = client.post.end (res);
             } catch (Error e) {
-                assert (false);
+                assert_not_reached ();
             } finally {
                 loop.quit ();
             }
         });
         loop.run ();
 
-        assert (response != null);
-        assert (response.status_code == 200);
+        assert_nonnull (response);
+        assert_cmpint ((int) response.status_code, CompareOperator.EQ, 200);
 
         try {
             var json = new Json.Parser ();
             json.load_from_data (response.body, -1);
 
-            assert (json.get_root ().get_object ().get_string_member ("data") == "foobar");
-            assert (json.get_root ().get_object ().get_object_member ("headers").get_string_member ("User-Agent") == "AppCenterCore.SoupClient/1.0");
+            assert_cmpstr (json.get_root ().get_object ().get_string_member ("data"), CompareOperator.EQ, "foobar");
+            assert_cmpstr (json.get_root ().get_object ().get_object_member ("headers").get_string_member ("User-Agent"), CompareOperator.EQ, "AppCenterCore.SoupClient/1.0");
         } catch (Error e) {
-            assert (false);
+            assert_not_reached ();
         }
     });
 
@@ -48,24 +48,24 @@ void add_soup_client_tests () {
             try {
                 response = client.post.end (res);
             } catch (Error e) {
-                assert (false);
+                assert_not_reached ();
             } finally {
                 loop.quit ();
             }
         });
         loop.run ();
 
-        assert (response != null);
-        assert (response.status_code == 200);
+        assert_nonnull (response);
+        assert_cmpint ((int) response.status_code, CompareOperator.EQ, 200);
 
         try {
             var json = new Json.Parser ();
             json.load_from_data (response.body, -1);
 
-            assert (json.get_root ().get_object ().get_string_member ("data") == "foobar");
-            assert (json.get_root ().get_object ().get_object_member ("headers").get_string_member ("X-Foo") == "Bar");
+            assert_cmpstr (json.get_root ().get_object ().get_string_member ("data"), CompareOperator.EQ, "foobar");
+            assert_cmpstr (json.get_root ().get_object ().get_object_member ("headers").get_string_member ("X-Foo"), CompareOperator.EQ, "Bar");
         } catch (Error e) {
-            assert (false);
+            assert_not_reached ();
         }
     });
 }

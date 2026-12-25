@@ -49,7 +49,9 @@ public class AppCenter.ODRSProvider : Object {
 
         var request_body = generator.to_data (null);
 
-        var message = new Soup.Message ("POST", REVIEW_SERVER + "/fetch");
+        // The tests stand in for the server
+        unowned var server = Environment.get_variable ("OCULUS_SOFTWARE_REVIEW_SERVER") ?? REVIEW_SERVER;
+        var message = new Soup.Message ("POST", server + "/fetch");
         message.request_headers.append ("Content-Type", "application/json; charset=utf-8");
         message.request_headers.append ("User-Agent", "AppCenter/1.0");
         message.set_request_body_from_bytes (null, new Bytes (request_body.data));
