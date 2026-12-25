@@ -252,6 +252,34 @@ private void progress_of_a_change () {
     assert_false (change.has_changes ());
 }
 
+private AppCenterCore.Package.PermissionsFlags flags_of (string context) {
+    var metadata = new KeyFile ();
+    try {
+        metadata.load_from_data ("[Context]\n" + context, -1, NONE);
+    } catch (Error e) {
+        error ("%s", e.message);
+    }
+    var package = new AppCenterCore.Package (new FakeBackend (), "a.b", new AppStream.Component ());
+    AppCenterCore.FlatpakBackend.set_permissionflags_from_metadata (metadata, package);
+    return package.permissions_flags;
+}
+
+private void vr_hardware_is_told_apart () {
+    var vr = flags_of ("hidraw=vr;\n");
+    assert_true (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in vr);
+    // Not the same as every device
+    assert_false (AppCenterCore.Package.PermissionsFlags.DEVICES in vr);
+    assert_false (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in flags_of ("hidraw=other;\n"));
+    assert_false (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in flags_of ("hidraw=!vr;\n"));
+    assert_false (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in flags_of ("devices=all;\n"));
+
+    var card = AppCenter.Views.AppInfoView.vr_content_type (vr);
+    assert_nonnull (card);
+    assert_true (has_text (card, "VR Hardware Access"));
+    assert_true (has_text (card, "Can use VR controllers and trackers"));
+    assert_null (AppCenter.Views.AppInfoView.vr_content_type (flags_of ("devices=all;\n")));
+}
+
 private void card_numbers_are_grouped () {
     var entry = new AppCenter.Widgets.CardNumberEntry ();
     entry.text = "4242-4242 4242x4242";
@@ -460,6 +488,7 @@ public static int main (string[] args) {
     }
 
     Test.add_func ("/access/describe", access_is_described_in_plain_words);
+    Test.add_func ("/access/vr-hardware", vr_hardware_is_told_apart);
     Test.add_func ("/access/unreadable", access_in_nothing_but_facts);
     Test.add_func ("/access/held", held_updates_are_approved_as_shown);
     Test.add_func ("/change/progress", progress_of_a_change);

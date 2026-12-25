@@ -857,6 +857,19 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         }
     }
 
+    /* What the page says about an app that asks for VR hardware, or nothing */
+    public static Gtk.FlowBoxChild? vr_content_type (AppCenterCore.Package.PermissionsFlags flags) {
+        if (!(AppCenterCore.Package.PermissionsFlags.VR_DEVICES in flags)) {
+            return null;
+        }
+
+        return new ContentType (
+            _("VR Hardware Access"),
+            _("Can use VR controllers and trackers"),
+            "input-gaming-symbolic"
+        );
+    }
+
     private async void get_app_download_size () {
         if (package.state == AppCenterCore.Package.State.INSTALLED || package.is_local) {
             return;
@@ -925,13 +938,8 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
                 oars_flowbox.append (home);
             }
 
-            if (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in package.permissions_flags) {
-                var vr = new ContentType (
-                    _("VR Hardware Access"),
-                    _("Can use VR controllers and trackers"),
-                    "input-gaming-symbolic"
-                );
-
+            var vr = vr_content_type (package.permissions_flags);
+            if (vr != null) {
                 oars_flowbox.append (vr);
             }
 
