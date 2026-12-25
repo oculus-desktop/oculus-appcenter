@@ -82,6 +82,7 @@ endif
 executable(
     meson.project_name(),
     appcenter_files,
+    'Main.vala',
     config_file,
     css_gresource,
     icons_gresource,
