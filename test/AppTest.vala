@@ -325,6 +325,11 @@ private void the_editors_page () {
 
     var carousels = all (view, typeof (Adw.Carousel));
     var carousel = (Adw.Carousel) carousels[0];
+    // The arrows show before the carousel has been laid out, and until then it has nowhere to scroll to
+    until ("the screenshots to be laid out", () => {
+        Graphene.Rect bounds;
+        return carousel.get_nth_page (1).compute_bounds (carousel, out bounds) && bounds.origin.x > 0;
+    });
     find_arrow (view, "go-next-symbolic").clicked ();
     until ("the second screenshot", () => carousel.position == 1);
     until ("no further", () => !find_arrow (view, "go-next-symbolic").sensitive);
