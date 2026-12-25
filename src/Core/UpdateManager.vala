@@ -176,6 +176,7 @@ public class AppCenterCore.UpdateManager : Object {
         unowned FlatpakBackend fp_client = FlatpakBackend.get_default ();
 
         yield fp_client.get_updates ();
+        update_panel_plugins.begin ();
         // Before deciding: its rows are what an automatic update goes through
         yield MiseBackend.get_default ().check ();
 
@@ -202,6 +203,33 @@ public class AppCenterCore.UpdateManager : Object {
     }
 
     /* Installs everything on offer. One app that fails does not stop the others; its row says what happened. */
+    private async void update_panel_plugins () {
+        if (!PanelPlugins.supported || Family.get_default ().supervised) {
+            return;
+        }
+
+        unowned var plugins = PanelPlugins.get_default ();
+        var application = Application.get_default ();
+        try {
+            var waiting = yield plugins.update_all (AppCenter.App.settings.get_boolean ("automatic-updates"));
+            if (waiting == 0) {
+                application.withdraw_notification ("com.oculusdesktop.software.plugin-updates");
+                return;
+            }
+
+            var notification = new Notification (ngettext ("Panel Plugin Update", "Panel Plugin Updates", waiting));
+            notification.set_body (ngettext (
+                "%u panel plugin update is waiting for you",
+                "%u panel plugin updates are waiting for you",
+                waiting
+            ).printf (waiting));
+            notification.set_icon (new ThemedIcon ("software-update-available"));
+            application.send_notification ("com.oculusdesktop.software.plugin-updates", notification);
+        } catch (Error e) {
+            warning ("Could not check panel plugins: %s", e.message);
+        }
+    }
+
     public async void update_all () {
         if (!can_update_all) {
             return;

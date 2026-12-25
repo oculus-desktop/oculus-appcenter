@@ -138,6 +138,10 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
             show_category (category);
         });
 
+        homepage.show_panel_plugins.connect (() => {
+            navigation_view.push (new PanelPluginsView ());
+        });
+
         navigation_view.popped.connect (update_navigation);
         navigation_view.pushed.connect (update_navigation);
 

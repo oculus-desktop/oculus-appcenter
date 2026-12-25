@@ -20,6 +20,7 @@
 
 public class AppCenter.Homepage : Adw.NavigationPage {
     public signal void show_category (AppStream.Category category);
+    public signal void show_panel_plugins ();
 
     private const int MAX_PACKAGES_IN_BANNER = 5;
     private const int MAX_PACKAGES_IN_CAROUSEL = 12;
@@ -171,6 +172,18 @@ public class AppCenter.Homepage : Adw.NavigationPage {
             headerbar.pack_end (updates_overlay);
         }
         headerbar.pack_end (search_button);
+
+        // Software a parent has to approve does not include plugins, so a supervised account is not offered them
+        if (AppCenterCore.PanelPlugins.supported && !Utils.is_running_in_guest_session ()) {
+            var plugins_button = new Gtk.Button.with_label (_("Panel Plugins")) {
+                valign = CENTER
+            };
+            plugins_button.clicked.connect (() => show_panel_plugins ());
+
+            var family = AppCenterCore.Family.get_default ();
+            family.bind_property ("supervised", plugins_button, "visible", SYNC_CREATE | INVERT_BOOLEAN);
+            headerbar.pack_start (plugins_button);
+        }
 
         var toolbar_view = new Adw.ToolbarView () {
             content = scrolled_window
