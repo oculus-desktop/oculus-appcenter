@@ -88,6 +88,7 @@ public class AppCenterCore.Package : Object {
         SETTINGS,
         SYSTEM_BUS,
         UNKNOWN,
+        VR_DEVICES,
         X11
     }
 

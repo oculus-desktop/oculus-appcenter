@@ -925,6 +925,16 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
                 oars_flowbox.append (home);
             }
 
+            if (AppCenterCore.Package.PermissionsFlags.VR_DEVICES in package.permissions_flags) {
+                var vr = new ContentType (
+                    _("VR Hardware Access"),
+                    _("Can use VR controllers and trackers"),
+                    "input-gaming-symbolic"
+                );
+
+                oars_flowbox.append (vr);
+            }
+
             if (AppCenterCore.Package.PermissionsFlags.AUTOSTART in package.permissions_flags) {
                 var autostart = new ContentType (
                     _("Legacy Autostart"),

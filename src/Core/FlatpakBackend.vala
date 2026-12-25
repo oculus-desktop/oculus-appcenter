@@ -994,6 +994,13 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
                     }
                 }
 
+                if (keyfile.has_key ("Context", "hidraw")) {
+                    var hidraw_context = keyfile.get_string_list ("Context", "hidraw");
+                    if (hidraw_context != null && "vr" in hidraw_context) {
+                        package.permissions_flags |= Package.PermissionsFlags.VR_DEVICES;
+                    }
+                }
+
                 if (keyfile.has_key ("Context", "shared")) {
                     var shared_context = keyfile.get_string_list ("Context", "shared");
                     if (shared_context != null && "network" in shared_context) {
