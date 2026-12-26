@@ -190,6 +190,19 @@ private AppCenterCore.AppAccess.Held? held (AppCenterCore.Package package) {
     return result;
 }
 
+// The cases that ask the stand-ins start with them as at first
+private void set_up_services (void* fixture) {
+    services.waiting = true;
+    services.approved = "";
+    family.state = "waiting";
+    family.asked = "";
+}
+
+private void tear_down_services (void* fixture) {
+    set_up_services (fixture);
+    family.requests_changed ();
+}
+
 private void held_updates_are_approved_as_shown () {
     assert_null (held (package_with_ref (null)));
     assert_null (held (package_with_ref ("runtime/com.example.App/x86_64/stable")));
@@ -487,17 +500,24 @@ public static int main (string[] args) {
         error ("%s", e.message);
     }
 
+    // Ahead of the other /access cases, so that they join this suite
+    var access = new TestSuite ("access");
+    access.add (new TestCase ("held", set_up_services,
+        (fixture) => held_updates_are_approved_as_shown (), tear_down_services));
+    TestSuite.get_root ().add_suite ((owned) access);
     Test.add_func ("/access/describe", access_is_described_in_plain_words);
     Test.add_func ("/access/vr-hardware", vr_hardware_is_told_apart);
     Test.add_func ("/access/unreadable", access_in_nothing_but_facts);
-    Test.add_func ("/access/held", held_updates_are_approved_as_shown);
     Test.add_func ("/change/progress", progress_of_a_change);
     Test.add_func ("/payment/card-number", card_numbers_are_grouped);
     Test.add_func ("/payment/complete-card", paying_needs_a_complete_card);
     Test.add_func ("/payment/free", paying_nothing_just_downloads);
     Test.add_func ("/widgets/sizes", download_sizes);
     Test.add_func ("/widgets/release", release_notes);
-    Test.add_func ("/family/supervised", supervised_accounts_ask);
+    var family_suite = new TestSuite ("family");
+    family_suite.add (new TestCase ("supervised", set_up_services,
+        (fixture) => supervised_accounts_ask (), tear_down_services));
+    TestSuite.get_root ().add_suite ((owned) family_suite);
     Test.add_func ("/utils", small_helpers);
     var result = Test.run ();
     test_bus.stop ();

@@ -779,25 +779,57 @@ private bool start_web_server (out string url) {
     return true;
 }
 
+// Each case starts on the home page with the stand-ins as at first and nothing open over it
+private void set_up (void* fixture) {
+    services.waiting = false;
+    services.approved = "";
+    family.supervised = false;
+    family.refuse = false;
+    family.asked = "";
+    family.requests_changed ();
+    FileUtils.unlink (Path.build_filename (root, "pkexec.fail"));
+    FileUtils.unlink (Path.build_filename (root, "pkexec.log"));
+    FileUtils.unlink (Path.build_filename (root, "outdated.json"));
+    AppCenter.App.settings.reset ("hidden-apps");
+    home ();
+}
+
+private void tear_down (void* fixture) {
+    var toplevels = Gtk.Window.list_toplevels ();
+    foreach (unowned var toplevel in toplevels) {
+        if (toplevel is Gtk.Dialog) {
+            ((Gtk.Window) toplevel).destroy ();
+        }
+    }
+    AppCenter.App.settings.reset ("hidden-apps");
+    family.supervised = false;
+    family.requests_changed ();
+    home ();
+}
+
 private void add_scenarios () {
-    Test.add_func ("/app/home", home_page);
-    Test.add_func ("/app/categories", categories);
-    Test.add_func ("/app/search", searching);
-    Test.add_func ("/app/page-warnings", content_warnings);
-    Test.add_func ("/app/page-editor", the_editors_page);
-    Test.add_func ("/app/page-screenshot-gone", a_screenshot_that_is_gone);
-    Test.add_func ("/app/install", install_and_uninstall);
-    Test.add_func ("/app/author-source", an_authors_app_from_another_source);
-    Test.add_func ("/app/hide", hiding_an_app);
-    Test.add_func ("/app/failures", toasts_and_failures);
-    Test.add_func ("/app/repair", repairing);
-    Test.add_func ("/app/installed", installed_list);
-    Test.add_func ("/app/updates", updating_apps);
-    Test.add_func ("/app/developer-tools", developer_tools);
-    Test.add_func ("/app/links", links);
-    Test.add_func ("/app/desktop-services", the_desktops_services);
-    Test.add_func ("/app/allow", allowing_more_access);
-    Test.add_func ("/app/supervised", a_supervised_account);
+    var app_suite = new TestSuite ("app");
+    app_suite.add (new TestCase ("home", set_up, (fixture) => home_page (), tear_down));
+    app_suite.add (new TestCase ("categories", set_up, (fixture) => categories (), tear_down));
+    app_suite.add (new TestCase ("search", set_up, (fixture) => searching (), tear_down));
+    app_suite.add (new TestCase ("page-warnings", set_up, (fixture) => content_warnings (), tear_down));
+    app_suite.add (new TestCase ("page-editor", set_up, (fixture) => the_editors_page (), tear_down));
+    app_suite.add (new TestCase ("page-screenshot-gone", set_up, (fixture) => a_screenshot_that_is_gone (), tear_down));
+    app_suite.add (new TestCase ("install", set_up, (fixture) => install_and_uninstall (), tear_down));
+    app_suite.add (new TestCase ("author-source", set_up,
+        (fixture) => an_authors_app_from_another_source (), tear_down));
+    app_suite.add (new TestCase ("hide", set_up, (fixture) => hiding_an_app (), tear_down));
+    app_suite.add (new TestCase ("failures", set_up, (fixture) => toasts_and_failures (), tear_down));
+    app_suite.add (new TestCase ("repair", set_up, (fixture) => repairing (), tear_down));
+    app_suite.add (new TestCase ("installed", set_up, (fixture) => installed_list (), tear_down));
+    app_suite.add (new TestCase ("updates", set_up, (fixture) => updating_apps (), tear_down));
+    app_suite.add (new TestCase ("developer-tools", set_up, (fixture) => developer_tools (), tear_down));
+    app_suite.add (new TestCase ("links", set_up, (fixture) => links (), tear_down));
+    app_suite.add (new TestCase ("desktop-services", set_up, (fixture) => the_desktops_services (), tear_down));
+    app_suite.add (new TestCase ("allow", set_up, (fixture) => allowing_more_access (), tear_down));
+    app_suite.add (new TestCase ("supervised", set_up, (fixture) => a_supervised_account (), tear_down));
+    TestSuite.get_root ().add_suite ((owned) app_suite);
+    // Last: it closes the window the others use
     Test.add_func ("/app/close", closing_the_window);
 }
 
