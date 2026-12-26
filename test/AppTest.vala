@@ -807,6 +807,165 @@ private void tear_down (void* fixture) {
     home ();
 }
 
+// ---- panel plugins ----
+
+private string omarchy_file (string name) {
+    return Path.build_filename (root, "omarchy", name);
+}
+
+/* Makes the stand-in refuse one of its commands, or take it again */
+private void omarchy_fails (string command, bool fails = true) {
+    if (fails) {
+        put_file (omarchy_file ("fail-" + command), "");
+    } else {
+        FileUtils.remove (omarchy_file ("fail-" + command));
+    }
+}
+
+private void asked_omarchy (string command) {
+    until ("omarchy plugin " + command, () => {
+        try {
+            string log;
+            FileUtils.get_contents (omarchy_file ("log"), out log);
+            return "plugin %s\n".printf (command) in log;
+        } catch (FileError e) {
+            return false;
+        }
+    });
+}
+
+private Gtk.ListBoxRow? plugin_row (string name) {
+    var rows = all (page (), typeof (Gtk.ListBoxRow));
+    for (int i = 0; i < rows.length; i++) {
+        if (name in texts (rows[i])) {
+            return (Gtk.ListBoxRow) rows[i];
+        }
+    }
+    return null;
+}
+
+private Gtk.Button plugin_button (string name, string label) {
+    until ("%s on %s".printf (label, name), () => {
+        var row = plugin_row (name);
+        return row != null && find_button (row, label) != null && find_button (row, label).sensitive;
+    });
+    return find_button (plugin_row (name), label);
+}
+
+private Gtk.Switch plugin_switch (string name) {
+    until ("the row of " + name, () => plugin_row (name) != null);
+    return (Gtk.Switch) first (plugin_row (name), typeof (Gtk.Switch));
+}
+
+private void dialog_saying (string text, int response) {
+    until ("a dialog saying " + text, () => {
+        var dialog = window_of (typeof (Granite.MessageDialog));
+        return dialog != null && text in texts (dialog);
+    });
+    answer (typeof (Granite.MessageDialog), response);
+}
+
+private void open_panel_plugins () {
+    home ();
+    find_button (page (), "Panel Plugins").clicked ();
+    until ("the plugins page", () => page () is AppCenter.PanelPluginsView);
+}
+
+private void panel_plugins () {
+    open_panel_plugins ();
+    until ("the marketplace", () => plugin_row ("Example Sketch") != null);
+    assert_true (plugin_row ("Example Tides") != null);
+    assert_true ("Runs without the sandbox" in texts (plugin_row ("Example Moon")) ||
+                 "An update wants to: use the network" in texts (plugin_row ("Example Moon")));
+    // What is added is not offered again
+    assert_null (find_button (plugin_row ("Example Clock"), "Add…"));
+
+    var search = (Gtk.SearchEntry) first (page (), typeof (Gtk.SearchEntry));
+    search.text = "nothing like it";
+    until ("no match", () => "No plugins match" in texts (page ()) && plugin_row ("Example Tides") == null);
+    search.text = "tide";
+    until ("the match", () => plugin_row ("Example Tides") != null && plugin_row ("Example Sketch") == null);
+    search.text = "";
+    until ("everything", () => plugin_row ("Example Sketch") != null);
+
+    plugin_switch ("Example Clock").active = false;
+    asked_omarchy ("disable -- example.clock");
+    plugin_switch ("Example Moon").active = true;
+    asked_omarchy ("enable -- example.moon");
+    settle (500);
+    // A change that fails leaves the switch as things are
+    omarchy_fails ("disable");
+    plugin_switch ("Example Clock").active = false;
+    dialog_saying ("disable went wrong", Gtk.ResponseType.CLOSE);
+    until ("the switch to go back", () => plugin_switch ("Example Clock").active);
+    omarchy_fails ("disable", false);
+
+    omarchy_fails ("update");
+    plugin_button ("Example Moon", "Allow and Update").clicked ();
+    dialog_saying ("update went wrong", Gtk.ResponseType.CLOSE);
+    omarchy_fails ("update", false);
+    plugin_button ("Example Moon", "Allow and Update").clicked ();
+    asked_omarchy ("update --approve -- example.moon");
+    settle ();
+
+    omarchy_fails ("remove");
+    plugin_button ("Example Clock", "Remove").clicked ();
+    dialog_saying ("remove went wrong", Gtk.ResponseType.CLOSE);
+    omarchy_fails ("remove", false);
+    plugin_button ("Example Clock", "Remove").clicked ();
+    asked_omarchy ("remove -- example.clock");
+    settle ();
+
+    // Adding shows what is asked for first, and can lift the sandbox
+    plugin_button ("Example Tides", "Add…").clicked ();
+    var offer = wait_window (typeof (Granite.MessageDialog));
+    assert_true ("has reviewed this version" in texts (offer));
+    assert_true ("• use the network" in texts (offer));
+    ((Gtk.CheckButton) first (offer, typeof (Gtk.CheckButton))).active = true;
+    answer (typeof (Granite.MessageDialog), Gtk.ResponseType.ACCEPT);
+    asked_omarchy ("add --allow={\"network\":true,\"full_access\":true} -- example.tides");
+
+    omarchy_fails ("check");
+    plugin_button ("Example Sketch", "Add…").clicked ();
+    dialog_saying ("check went wrong", Gtk.ResponseType.CLOSE);
+    omarchy_fails ("check", false);
+
+    put_file (omarchy_file ("check.json"), """{"name": "Example Sketch", "needs": [], "wants": {}}""");
+    omarchy_fails ("add");
+    plugin_button ("Example Sketch", "Add…").clicked ();
+    dialog_saying ("has not reviewed", Gtk.ResponseType.ACCEPT);
+    dialog_saying ("add went wrong", Gtk.ResponseType.CLOSE);
+    omarchy_fails ("add", false);
+
+    // From an address the marketplace does not list
+    find_button (page (), "Add from Repository…").clicked ();
+    var ask = wait_window (typeof (Granite.MessageDialog));
+    ((Gtk.Entry) first (ask, typeof (Gtk.Entry))).text = " https://example.com/plugin.git ";
+    answer (typeof (Granite.MessageDialog), Gtk.ResponseType.ACCEPT);
+    dialog_saying ("It does not seem to need anything", Gtk.ResponseType.CANCEL);
+    asked_omarchy ("check -- https://example.com/plugin.git");
+
+    // The daily check says what is waiting, and nothing once all is current
+    refresh ();
+    asked_omarchy ("update --json --check");
+    settle (300);
+    put_file (omarchy_file ("update.json"), """{"example.clock": "current"}""");
+    refresh ();
+    settle (300);
+    omarchy_fails ("update");
+    refresh ();
+    settle (300);
+    omarchy_fails ("update", false);
+
+    omarchy_fails ("list");
+    omarchy_fails ("catalog");
+    open_panel_plugins ();
+    dialog_saying ("list went wrong", Gtk.ResponseType.CLOSE);
+    until ("why there is no marketplace", () => "catalog went wrong" in texts (page ()));
+    omarchy_fails ("list", false);
+    omarchy_fails ("catalog", false);
+}
+
 private void add_scenarios () {
     var app_suite = new TestSuite ("app");
     app_suite.add (new TestCase ("home", set_up, (fixture) => home_page (), tear_down));
@@ -825,6 +984,7 @@ private void add_scenarios () {
     app_suite.add (new TestCase ("updates", set_up, (fixture) => updating_apps (), tear_down));
     app_suite.add (new TestCase ("developer-tools", set_up, (fixture) => developer_tools (), tear_down));
     app_suite.add (new TestCase ("links", set_up, (fixture) => links (), tear_down));
+    app_suite.add (new TestCase ("panel-plugins", set_up, (fixture) => panel_plugins (), tear_down));
     app_suite.add (new TestCase ("desktop-services", set_up, (fixture) => the_desktops_services (), tear_down));
     app_suite.add (new TestCase ("allow", set_up, (fixture) => allowing_more_access (), tear_down));
     app_suite.add (new TestCase ("supervised", set_up, (fixture) => a_supervised_account (), tear_down));
@@ -873,6 +1033,38 @@ sed -i "s/\"$4\": {[^}]*}, *//; s/,* *\"$4\": {[^}]*}//" "$list"
               "#!/bin/sh\necho \"$@\" >> '%s/pkexec.log'\n[ ! -e '%s/pkexec.fail' ]\n".printf (root, root));
     FileUtils.chmod (Path.build_filename (root, "bin", "mise"), 0700);
     FileUtils.chmod (Path.build_filename (root, "bin", "pkexec"), 0700);
+    // Stand-in for the command of oculus-panel-omarchy: what it prints is in files, and so is what it was asked
+    DirUtils.create (Path.build_filename (root, "omarchy"), 0700);
+    put_file (Path.build_filename (root, "bin", "omarchy"), """#!/bin/sh
+dir='%s/omarchy'
+echo "$*" >> "$dir/log"
+if [ -e "$dir/fail-$2" ]; then
+    echo "omarchy: $2 went wrong" >&2
+    exit 1
+fi
+case "$2" in
+    catalog|list|check) cat "$dir/$2.json" ;;
+    update) if [ "$3" = --json ]; then cat "$dir/update.json"; fi ;;
+esac
+""".printf (root));
+    put_file (omarchy_file ("catalog.json"), """[
+        {"id": "example.clock", "name": "Example Clock", "description": "Tells the time", "author": "Ann"},
+        {"id": "example.tides", "name": "Example Tides", "description": "High and low water", "author": "Ann",
+         "license": "MIT", "repo": "https://example.com/tides", "preview": "https://127.0.0.1:1/tides.png",
+         "commit": "abc", "verified_commit": "abc", "copies": 5, "hearts": 2},
+        {"id": "example.sketch", "name": "Example Sketch", "description": "Draws", "author": "Bo"}
+    ]""");
+    put_file (omarchy_file ("list.json"), """[
+        {"id": "example.clock", "name": "Example Clock", "description": "Tells the time", "enabled": true,
+         "allowed": {}},
+        {"id": "example.moon", "name": "Example Moon", "description": "Phases", "enabled": false,
+         "allowed": {"full_access": true}, "held_needs": ["use the network"]}
+    ]""");
+    put_file (omarchy_file ("check.json"), """{"name": "Example Tides", "verified": true,
+        "needs": ["use the network"], "wants": {"network": true}}""");
+    put_file (omarchy_file ("update.json"),
+              """{"example.clock": "updated", "example.moon": "held", "example.gone": "failed: no repository"}""");
+    FileUtils.chmod (Path.build_filename (root, "bin", "omarchy"), 0700);
     Environment.set_variable ("PATH", "%s:%s".printf (Path.build_filename (root, "bin"),
                                                       Environment.get_variable ("PATH")), true);
 

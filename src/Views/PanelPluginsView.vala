@@ -164,6 +164,8 @@ public class AppCenter.PanelPluginsView : Adw.NavigationPage {
                     plugins.set_enabled.end (res);
                 } catch (Error e) {
                     show_error (_("Could not change %s").printf (plugin.name), e);
+                    // The switch goes back to how things are
+                    load_installed.begin ();
                 }
             });
         });
