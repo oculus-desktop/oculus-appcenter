@@ -184,6 +184,82 @@ namespace AppCenterCore.AppAccess {
         return result;
     }
 
+    /* What the computer does for an app itself, which each person allows and may take back */
+    private const string[] FEATURES = { "identify-callers", "verify-user" };
+
+    /* What a new install is told. An app with no services of its own installs nothing: it only asks. */
+    public static string explanation (string facts_json) throws Error {
+        var parser = new Json.Parser ();
+        parser.load_from_data (facts_json);
+        var facts = parser.get_root ().get_object ();
+        var only_asks = facts.has_member ("services") && facts.get_array_member ("services").get_length () == 0
+            && ((facts.has_member (FEATURES[0]) && facts.get_boolean_member (FEATURES[0]))
+                || (facts.has_member (FEATURES[1]) && facts.get_boolean_member (FEATURES[1])));
+
+        return only_asks
+            ? _("It asks this computer to do these things for it. Only allow this if you trust it.")
+            : _("It installs parts that run outside the app. Only allow this if you trust it.");
+    }
+
+    public string feature_title (string feature) {
+        return feature == "identify-callers" ? _("Identify other apps") : _("Ask you to confirm it's you");
+    }
+
+    public string feature_detail (string feature) {
+        return feature == "identify-callers" ? _("Learns which app is asking it for something.")
+            : _("Asks for your password or PIN before it does something for you.");
+    }
+
+    private string feature_icon (string feature) {
+        return feature == "identify-callers" ? "dialog-information-symbolic" : "dialog-password-symbolic";
+    }
+
+    /* How one of them stands for the person using Software */
+    public class Feature : Object {
+        public string app_id;
+        public string name;
+        public bool allowed;
+        /* Turned off by an administrator or parent */
+        public bool blocked;
+    }
+
+    /* Those of an installed app. None on a computer without the service. */
+    public async Feature[] features (Package package) {
+        Feature[] result = {};
+        var id = app_id (package);
+        if (id == null) {
+            return result;
+        }
+        try {
+            var bus = yield Bus.get (BusType.SYSTEM);
+            var reply = yield bus.call (NAME, OBJECT, NAME, "ListFeatures", new Variant ("(u)", (uint) Posix.getuid ()),
+                                        new VariantType ("(s)"), DBusCallFlags.NONE, -1);
+            foreach (unowned var node in Json.from_string (reply.get_child_value (0).get_string ()).get_array ()
+                     .get_elements ()) {
+                var row = node.get_object ();
+                if (row.get_string_member ("app") == id) {
+                    result += new Feature () {
+                        app_id = id,
+                        name = row.get_string_member ("feature"),
+                        allowed = row.get_boolean_member ("allowed"),
+                        blocked = row.get_boolean_member ("blocked")
+                    };
+                }
+            }
+        } catch (Error e) {
+            debug ("No features for %s: %s", id, e.message);
+        }
+        return result;
+    }
+
+    /* Turning one on asks for a password */
+    public async void set_feature (Feature feature, bool allowed) throws Error {
+        var bus = yield Bus.get (BusType.SYSTEM);
+        yield bus.call (NAME, OBJECT, NAME, "SetFeature",
+                        new Variant ("(ssb)", feature.app_id, feature.name, allowed), null,
+                        DBusCallFlags.ALLOW_INTERACTIVE_AUTHORIZATION, int.MAX);
+    }
+
     /* The warnings first */
     public Item[] describe (string facts_json) throws Error {
         var parser = new Json.Parser ();
@@ -254,6 +330,12 @@ namespace AppCenterCore.AppAccess {
         if (facts.has_member ("shares-folders") && facts.get_boolean_member ("shares-folders")) {
             items += new Item ("folder-symbolic", _("Makes folders you choose available to the app"), "",
                                changed (lines, "shares-folders"));
+        }
+        foreach (unowned var name in FEATURES) {
+            if (facts.has_member (name) && facts.get_boolean_member (name)) {
+                items += new Item (feature_icon (name), feature_title (name), feature_detail (name),
+                                   changed (lines, name));
+            }
         }
         foreach (unowned var block in objects (facts, "devices")) {
             items += new Item ("dialog-warning-symbolic", _("Uses your hardware directly"), hardware (block),

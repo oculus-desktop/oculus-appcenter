@@ -50,6 +50,7 @@ appcenter_files = files(
     'Views/PanelPluginsView.vala',
     'Views/SearchView.vala',
     'Widgets/AccessList.vala',
+    'Widgets/FeatureList.vala',
     'Widgets/ActionStack.vala',
     'Widgets' / 'AddonList.vala',
     'Widgets/AppIcon.vala',

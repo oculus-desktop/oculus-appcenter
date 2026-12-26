@@ -29,6 +29,20 @@ public class FakeServices : Object {
     public void approve (string app_id, string digest) throws Error {
         approved = app_id + " " + digest;
     }
+
+    [DBus (visible = false)]
+    public bool identify = true;
+
+    public string list_features (uint user) throws Error {
+        return ("[{\"app\": \"com.example.App\", \"feature\": \"identify-callers\", \"allowed\": %s," +
+            " \"blocked\": false}, {\"app\": \"com.example.App\", \"feature\": \"verify-user\"," +
+            " \"allowed\": false, \"blocked\": true}, {\"app\": \"org.other.App\", \"feature\": \"verify-user\"," +
+            " \"allowed\": true, \"blocked\": false}]").printf (identify.to_string ());
+    }
+
+    public void set_feature (string app_id, string feature, bool allowed) throws Error {
+        identify = allowed;
+    }
 }
 
 [DBus (name = "com.oculusdesktop.Family1")]
@@ -224,6 +238,55 @@ private void held_updates_are_approved_as_shown () {
 
     services.waiting = false;
     assert_null (held (package_with_ref ("app/com.example.App/x86_64/stable")));
+}
+
+private Gtk.Button[] buttons (Gtk.Widget widget) {
+    Gtk.Button[] result = {};
+    if (widget is Gtk.Button) {
+        result += (Gtk.Button) widget;
+    }
+    for (var child = widget.get_first_child (); child != null; child = child.get_next_sibling ()) {
+        foreach (var button in buttons (child)) {
+            result += button;
+        }
+    }
+    return result;
+}
+
+private void an_app_that_only_asks_is_not_said_to_install_anything () {
+    try {
+        var asks = "{\"services\": [], \"identify-callers\": true}";
+        assert_true (AppCenterCore.AppAccess.explanation (asks).contains ("asks this computer"));
+        var installs = "{\"services\": [{}], \"verify-user\": true}";
+        assert_true (AppCenterCore.AppAccess.explanation (installs).contains ("run outside the app"));
+    } catch (Error e) {
+        assert_not_reached ();
+    }
+}
+
+private void features_are_shown_and_switched () {
+    var facts = "{\"root-helper\": false, \"host-mounts\": false, \"commands\": [], \"policies\": []," +
+        " \"services\": [], \"identify-callers\": true, \"verify-user\": true, \"changed\": {\"verify-user\": \"new\"}}";
+    try {
+        var items = AppCenterCore.AppAccess.describe (facts);
+        assert_nonnull (titled (items, "Identify other apps"));
+        assert_cmpstr (titled (items, "Ask you to confirm it's you").changed, EQ, "new");
+    } catch (Error e) {
+        error ("%s", e.message);
+    }
+
+    services.identify = true;
+    var list = new AppCenter.Widgets.FeatureList (package_with_ref ("app/com.example.App/x86_64/stable"));
+    list.load.begin ();
+    wait_for (() => buttons (list).length == 2);
+    assert_cmpstr (buttons (list)[0].label, EQ, "Turn Off");
+    // What a parent turned off stays off
+    assert_false (buttons (list)[1].sensitive);
+    assert_true (has_text (list, "Turned off by an administrator or parent"));
+
+    buttons (list)[0].clicked ();
+    wait_for (() => buttons (list).length == 2 && buttons (list)[0].label == "Allow…");
+    assert_false (services.identify);
 }
 
 private void progress_of_a_change () {
@@ -508,6 +571,8 @@ public static int main (string[] args) {
     Test.add_func ("/access/describe", access_is_described_in_plain_words);
     Test.add_func ("/access/vr-hardware", vr_hardware_is_told_apart);
     Test.add_func ("/access/unreadable", access_in_nothing_but_facts);
+    Test.add_func ("/access/features", features_are_shown_and_switched);
+    Test.add_func ("/access/explanation", an_app_that_only_asks_is_not_said_to_install_anything);
     Test.add_func ("/change/progress", progress_of_a_change);
     Test.add_func ("/payment/card-number", card_numbers_are_grouped);
     Test.add_func ("/payment/complete-card", paying_needs_a_complete_card);

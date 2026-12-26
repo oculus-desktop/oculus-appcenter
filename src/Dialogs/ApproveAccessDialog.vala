@@ -14,8 +14,7 @@ public class AppCenter.ApproveAccessDialog : Granite.MessageDialog {
     construct {
         primary_text = _("Allow %s on This Computer?").printf (package.name);
         secondary_text = package.update_available ?
-            _("This update asks for more access than the version you have. Only allow this if you trust it.") :
-            _("It installs parts that run outside the app. Only allow this if you trust it.");
+            _("This update asks for more access than the version you have. Only allow this if you trust it.") : null;
         image_icon = package.get_icon (48, scale_factor);
         modal = true;
 
@@ -48,6 +47,10 @@ public class AppCenter.ApproveAccessDialog : Granite.MessageDialog {
             transient_for = parent
         };
         try {
+            if (!package.update_available) {
+                dialog.secondary_text = AppCenterCore.AppAccess.explanation (held.facts);
+            }
+
             dialog.custom_bin.append (new Widgets.AccessList (AppCenterCore.AppAccess.describe (held.facts)));
         } catch (Error e) {
             // Nothing is allowed that could not be shown

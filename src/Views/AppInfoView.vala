@@ -705,6 +705,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
                 var access_box = new Gtk.Box (VERTICAL, 12);
                 access_box.append (new Granite.HeaderLabel (_("System Access")));
                 access_box.append (new Widgets.AccessList (AppCenterCore.AppAccess.describe (access_facts)));
+                access_box.append (new Widgets.FeatureList (package));
                 content_box.append (access_box);
             } catch (Error e) {
                 warning ("Could not read the system access of %s: %s", package.name, e.message);
