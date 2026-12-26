@@ -263,7 +263,10 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
     }
 
     private void update_overlaybar_label () {
-        overlaybar.label = AppCenterCore.FlatpakBackend.get_default ().job_type.to_string ();
+        // The backend reports from its own thread
+        Idle.add_once (() => {
+            overlaybar.label = AppCenterCore.FlatpakBackend.get_default ().job_type.to_string ();
+        });
     }
 
     private void show_category (AppStream.Category category) {
