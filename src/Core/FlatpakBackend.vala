@@ -1345,78 +1345,71 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
     }
 
     private void reload_appstream_pool () {
-        var new_package_list = new Gee.HashMap<string, Package> ();
         var host = Compatibility.Host.current ();
+        var user_components = load_appstream_pool (false, user_appstream_pool, user_metadata_path, host);
+        var system_components = load_appstream_pool (true, system_appstream_pool, system_metadata_path, host);
 
-        user_appstream_pool.reset_extra_data_locations ();
-        user_appstream_pool.add_extra_data_location (user_metadata_path, AppStream.FormatStyle.CATALOG);
+        if (Thread.self<bool> () != worker_thread) {
+            update_packages (user_components, system_components);
+            return;
+        }
+
+        // The UI reads packages and their components, so only the main thread may change them: replacing a component
+        // here would free it under an icon that is being loaded. Wait, so that the job sees the new list.
+        var updated = new AsyncQueue<bool> ();
+        Idle.add (() => {
+            update_packages (user_components, system_components);
+            updated.push (true);
+            return Source.REMOVE;
+        });
+        updated.pop ();
+    }
+
+    // The slow part of a reload, which touches no packages: the components to list, by package list key
+    private Gee.HashMap<string, AppStream.Component> load_appstream_pool (
+        bool system, AppStream.Pool pool, string metadata_path, Compatibility.Host host
+    ) {
+        var loaded = new Gee.HashMap<string, AppStream.Component> ();
+        unowned var installation = system ? system_installation : user_installation;
+
+        pool.reset_extra_data_locations ();
+        pool.add_extra_data_location (metadata_path, AppStream.FormatStyle.CATALOG);
 
         try {
-            debug ("Loading flatpak user pool");
-            user_appstream_pool.load ();
+            debug ("Loading flatpak %s pool", system ? "system" : "user");
+            pool.load ();
         } catch (Error e) {
             warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
         } finally {
-            var superseded = get_superseded_keys (user_installation);
-            var installed = get_installed_keys (user_installation);
-            user_appstream_pool.get_components ().as_array ().foreach ((comp) => {
+            var superseded = get_superseded_keys (installation);
+            var installed = get_installed_keys (installation);
+            pool.get_components ().as_array ().foreach ((comp) => {
                 if (!validate (comp)) {
                     return;
                 }
 
                 var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
                 if (bundle != null) {
-                    var key = generate_package_list_key (false, comp.get_origin (), bundle.get_id ());
+                    var key = generate_package_list_key (system, comp.get_origin (), bundle.get_id ());
                     if (key in superseded || !(key in installed) && !runs_here (comp, host)) {
                         return;
                     }
 
-                    var package = package_list[key];
-                    if (package != null) {
-                        package.replace_component (comp);
-                    } else {
-                        package = new FlatpakPackage (key, user_installation, comp);
-                    }
-
-                    new_package_list[key] = package;
+                    loaded[key] = comp;
                 }
             });
         }
 
-        system_appstream_pool.reset_extra_data_locations ();
-        system_appstream_pool.add_extra_data_location (system_metadata_path, AppStream.FormatStyle.CATALOG);
+        return loaded;
+    }
 
-        try {
-            debug ("Loading flatpak system pool");
-            system_appstream_pool.load ();
-        } catch (Error e) {
-            warning ("Errors found in flatpak appdata, some components may be incomplete/missing: %s", e.message);
-        } finally {
-            var superseded = get_superseded_keys (system_installation);
-            var installed = get_installed_keys (system_installation);
-            system_appstream_pool.get_components ().as_array ().foreach ((comp) => {
-                if (!validate (comp)) {
-                    return;
-                }
-
-                var bundle = comp.get_bundle (AppStream.BundleKind.FLATPAK);
-                if (bundle != null) {
-                    var key = generate_package_list_key (true, comp.get_origin (), bundle.get_id ());
-                    if (key in superseded || !(key in installed) && !runs_here (comp, host)) {
-                        return;
-                    }
-
-                    var package = package_list[key];
-                    if (package != null) {
-                        package.replace_component (comp);
-                    } else {
-                        package = new FlatpakPackage (key, system_installation, comp);
-                    }
-
-                    new_package_list[key] = package;
-                }
-            });
-        }
+    private void update_packages (
+        Gee.Map<string, AppStream.Component> user_components,
+        Gee.Map<string, AppStream.Component> system_components
+    ) {
+        var new_package_list = new Gee.HashMap<string, Package> ();
+        add_packages (new_package_list, user_components, user_installation);
+        add_packages (new_package_list, system_components, system_installation);
 
         var removed = new Gee.HashSet<Package> ();
         removed.add_all (package_list.values);
@@ -1427,17 +1420,23 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         added.remove_all (package_list.values);
 
         package_list = new_package_list;
+        components.update (removed, added);
+    }
 
-        if (Thread.self<bool> () != worker_thread) {
-            // We are in the main thread so update immediately
-            components.update (removed, added);
-        } else {
-            // We are in the worker thread and changing the package liststore
-            // will trigger signals that update the UI so wrap in Idle to update on the main thread
-            Idle.add (() => {
-                components.update (removed, added);
-                return Source.REMOVE;
-            });
+    private void add_packages (
+        Gee.Map<string, Package> new_package_list,
+        Gee.Map<string, AppStream.Component> loaded,
+        Flatpak.Installation? installation
+    ) {
+        foreach (var entry in loaded.entries) {
+            var package = package_list[entry.key];
+            if (package != null) {
+                package.replace_component (entry.value);
+            } else {
+                package = new FlatpakPackage (entry.key, installation, entry.value);
+            }
+
+            new_package_list[entry.key] = package;
         }
     }
 
