@@ -17,8 +17,17 @@ public class AppCenterCore.PanelPlugins : Object {
         public string repo;
         public string preview;
         public bool verified;
+        public string image;
+        public string second_image;
+        public string category;
+        public string[] tags;
+        public string version;
+        /* ISO dates, so they sort as text */
+        public string added;
+        public string updated;
         public int64 copies;
         public int64 hearts;
+        public int64 stars;
     }
 
     public class Installed : Object {
@@ -107,7 +116,15 @@ public class AppCenterCore.PanelPlugins : Object {
                 preview = object.get_string_member_with_default ("preview", ""),
                 verified = commit != "" && commit == object.get_string_member_with_default ("verified_commit", ""),
                 copies = object.get_int_member_with_default ("copies", 0),
-                hearts = object.get_int_member_with_default ("hearts", 0)
+                image = object.get_string_member_with_default ("image", ""),
+                second_image = object.get_string_member_with_default ("second_image", ""),
+                category = object.get_string_member_with_default ("category", "Other"),
+                tags = strings (object, "tags"),
+                version = object.get_string_member_with_default ("version", ""),
+                added = object.get_string_member_with_default ("added", ""),
+                updated = object.get_string_member_with_default ("updated", ""),
+                hearts = object.get_int_member_with_default ("hearts", 0),
+                stars = object.get_int_member_with_default ("stars", 0)
             });
         }
         return result;

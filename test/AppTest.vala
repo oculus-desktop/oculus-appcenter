@@ -834,14 +834,28 @@ private void asked_omarchy (string command) {
     });
 }
 
-private Gtk.ListBoxRow? plugin_row (string name) {
-    var rows = all (page (), typeof (Gtk.ListBoxRow));
-    for (int i = 0; i < rows.length; i++) {
-        if (name in texts (rows[i])) {
-            return (Gtk.ListBoxRow) rows[i];
+/* A plugin's row if it is added, its card in the catalog if not */
+private Gtk.Widget? plugin_row (string name) {
+    foreach (var type in new Type[] { typeof (Gtk.ListBoxRow), typeof (Gtk.FlowBoxChild) }) {
+        var rows = all (page (), type);
+        for (int i = 0; i < rows.length; i++) {
+            if (name in texts (rows[i])) {
+                return (Gtk.Widget) rows[i];
+            }
         }
     }
     return null;
+}
+
+private Gtk.ToggleButton category_chip (string label) {
+    var chips = all (page (), typeof (Gtk.ToggleButton));
+    for (int i = 0; i < chips.length; i++) {
+        var chip = (Gtk.ToggleButton) chips[i];
+        if (chip.label == label) {
+            return chip;
+        }
+    }
+    error ("No chip %s", label);
 }
 
 private Gtk.Button plugin_button (string name, string label) {
@@ -888,6 +902,35 @@ private void panel_plugins () {
     search.text = "";
     until ("everything", () => plugin_row ("Example Sketch") != null);
 
+    // A category, only what is reviewed, and each order
+    category_chip ("Hardware").active = true;
+    until ("the hardware plugins", () => plugin_row ("Example Tides") != null && plugin_row ("Example Sketch") == null);
+    category_chip ("All").active = true;
+    var reviewed = (Gtk.CheckButton) first (page (), typeof (Gtk.CheckButton));
+    reviewed.active = true;
+    until ("the reviewed ones", () => plugin_row ("Example Tides") != null && plugin_row ("Example Sketch") == null);
+    reviewed.active = false;
+    var order = (Gtk.DropDown) first (page (), typeof (Gtk.DropDown));
+    for (uint i = 1; i < 4; i++) {
+        order.selected = i;
+        settle ();
+    }
+    order.selected = 0;
+
+    // The catalog is shown a page at a time
+    assert_null (plugin_row ("Filler 30"));
+    find_button (page (), "Show More").clicked ();
+    until ("the rest", () => plugin_row ("Filler 30") != null);
+
+    // A plugin's own page says more about it
+    var card = (Gtk.FlowBoxChild) plugin_row ("Example Tides");
+    ((Gtk.FlowBox) card.parent).child_activated (card);
+    until ("its page", () => page () is AppCenter.PanelPluginDetailsView);
+    until ("its facts", () => "1.2.0" in texts (page ()) && "Hardware" in texts (page ()));
+    assert_nonnull (find_button (page (), "Add to Panel…"));
+    ((Adw.NavigationView) page ().get_ancestor (typeof (Adw.NavigationView))).pop ();
+    until ("the catalog again", () => page () is AppCenter.PanelPluginsView);
+
     plugin_switch ("Example Clock").active = false;
     asked_omarchy ("disable -- example.clock");
     plugin_switch ("Example Moon").active = true;
@@ -920,7 +963,7 @@ private void panel_plugins () {
     plugin_button ("Example Tides", "Add…").clicked ();
     var offer = wait_window (typeof (Granite.MessageDialog));
     assert_true ("has reviewed this version" in texts (offer));
-    assert_true ("• use the network" in texts (offer));
+    assert_true ("use the network" in texts (offer));
     ((Gtk.CheckButton) first (offer, typeof (Gtk.CheckButton))).active = true;
     answer (typeof (Granite.MessageDialog), Gtk.ResponseType.ACCEPT);
     asked_omarchy ("add --allow={\"network\":true,\"full_access\":true} -- example.tides");
@@ -1051,9 +1094,12 @@ esac
         {"id": "example.clock", "name": "Example Clock", "description": "Tells the time", "author": "Ann"},
         {"id": "example.tides", "name": "Example Tides", "description": "High and low water", "author": "Ann",
          "license": "MIT", "repo": "https://example.com/tides", "preview": "https://127.0.0.1:1/tides.png",
-         "commit": "abc", "verified_commit": "abc", "copies": 5, "hearts": 2},
+         "commit": "abc", "verified_commit": "abc", "copies": 5, "hearts": 2, "stars": 3, "category": "Hardware",
+         "tags": ["sea"], "version": "1.2.0", "added": "2026-08-01", "updated": "2026-09-01T10:00:00Z",
+         "image": "https://127.0.0.1:1/tides.png", "second_image": "https://127.0.0.1:1/more.png"},
         {"id": "example.sketch", "name": "Example Sketch", "description": "Draws", "author": "Bo"}
-    ]""");
+        %s
+    ]""".printf (fillers ()));
     put_file (omarchy_file ("list.json"), """[
         {"id": "example.clock", "name": "Example Clock", "description": "Tells the time", "enabled": true,
          "allowed": {}},
@@ -1071,6 +1117,17 @@ esac
     var shots = Path.build_filename (root, "shots");
     DirUtils.create (shots, 0700);
     web = File.new_for_path (shots).get_uri ();
+}
+
+/* Enough plugins for a second page of the catalog */
+private string fillers () {
+    var result = new StringBuilder ();
+    for (int i = 1; i <= 30; i++) {
+        result.append_printf (
+            ",{\"id\": \"example.filler%d\", \"name\": \"Filler %d\", \"author\": \"Cy\"}", i, i
+        );
+    }
+    return result.str;
 }
 
 private void make_screenshots () {

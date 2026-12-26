@@ -23,6 +23,8 @@ src/Services/DBusServer.vala
 src/Services/SearchProvider.vala
 src/Views/AppInfoView.vala
 src/Views/PanelPluginsView.vala
+src/Views/PanelPluginDetailsView.vala
+src/Widgets/PanelPluginParts.vala
 src/Views/AppListUpdateView.vala
 src/Views/AuthorView.vala
 src/Views/CategoryView.vala
