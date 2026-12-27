@@ -256,33 +256,10 @@ public class AppCenter.ActionStack : Gtk.Box {
         return bundle != null ? bundle.get_id () : "";
     }
 
-    /* Before asking for an app that can get round the website filter: what that means, and that the parent is told */
-    private async bool confirm_filter_bypass () {
-        var dialog = new Granite.MessageDialog (
-            _("%s Can Get Around Website Limits").printf (package.name),
-            _("Website blocking works in this app, but someone who uses the command line or types a website's number address can get around it. Your parent will see this warning when you ask."),
-            new ThemedIcon ("dialog-warning"),
-            Gtk.ButtonsType.CANCEL
-        ) {
-            modal = true,
-            transient_for = (Gtk.Window) get_root ()
-        };
-        dialog.add_button (_("Ask Anyway"), Gtk.ResponseType.ACCEPT);
-
-        var accepted = false;
-        dialog.response.connect ((response) => {
-            accepted = response == Gtk.ResponseType.ACCEPT;
-            dialog.destroy ();
-            confirm_filter_bypass.callback ();
-        });
-        dialog.present ();
-        yield;
-        return accepted;
-    }
-
     private async void ask_parent () {
         var family = AppCenterCore.Family.get_default ();
-        if (family.bypasses_website_filter (package.component) && !(yield confirm_filter_bypass ())) {
+        if (family.bypasses_website_filter (package.component)
+            && !(yield confirm_filter_bypass (package, (Gtk.Window) get_root ()))) {
             return;
         }
 
@@ -299,5 +276,31 @@ public class AppCenter.ActionStack : Gtk.Box {
             dialog.response.connect (dialog.destroy);
             dialog.present ();
         }
+    }
+
+    /* Before asking for an app that can get round the website filter: what that means, and that the parent is told */
+    public static async bool confirm_filter_bypass (AppCenterCore.Package package, Gtk.Window? parent,
+                                                    string parent_window = "") {
+        var dialog = new Granite.MessageDialog (
+            _("%s Can Get Around Website Limits").printf (package.name),
+            _("Website blocking works in this app, but someone who uses the command line or types a website's number address can get around it. Your parent will see this warning when you ask."),
+            new ThemedIcon ("dialog-warning"),
+            Gtk.ButtonsType.CANCEL
+        ) {
+            modal = true,
+            transient_for = parent
+        };
+        dialog.add_button (_("Ask Anyway"), Gtk.ResponseType.ACCEPT);
+
+        var accepted = false;
+        dialog.response.connect ((response) => {
+            accepted = response == Gtk.ResponseType.ACCEPT;
+            dialog.destroy ();
+            confirm_filter_bypass.callback ();
+        });
+        Utils.set_parent_window (dialog, parent_window);
+        dialog.present ();
+        yield;
+        return accepted;
     }
 }

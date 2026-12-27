@@ -467,7 +467,7 @@ public class AppCenterCore.FlatpakBackend : Object, Backend {
         return job;
     }
 
-    private void reload_installed_packages () {
+    public void reload_installed_packages () {
         var keys = get_installed_keys (user_installation);
         keys.add_all (get_installed_keys (system_installation));
 

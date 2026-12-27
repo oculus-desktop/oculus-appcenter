@@ -25,6 +25,10 @@ public class AppCenterCore.Family : Object {
     private FamilyService? service = null;
     private HashTable<string, string> states = new HashTable<string, string> (str_hash, str_equal);
 
+    /* Whether the service has answered, or turned out to be missing */
+    private bool loaded = false;
+    private signal void finished_loading ();
+
     private static Family? instance = null;
     public static unowned Family get_default () {
         if (instance == null) {
@@ -37,7 +41,24 @@ public class AppCenterCore.Family : Object {
         connect_service.begin ();
     }
 
+    /* `supervised` can be trusted once this returns, which matters to a request that started the program */
+    public async void load () {
+        if (loaded) {
+            return;
+        }
+
+        var id = finished_loading.connect (() => Idle.add (load.callback));
+        yield;
+        disconnect (id);
+    }
+
     private async void connect_service () {
+        yield find_service ();
+        loaded = true;
+        finished_loading ();
+    }
+
+    private async void find_service () {
         try {
             var proxy = yield Bus.get_proxy<FamilyService> (BusType.SYSTEM, "com.oculusdesktop.Family1",
                                                             "/com/oculusdesktop/Family1",

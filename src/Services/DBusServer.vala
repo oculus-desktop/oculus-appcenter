@@ -42,6 +42,30 @@ public class DBusServer : Object {
     }
 
     /**
+     * Installs an app, if it isn't yet, and has the person allow what it asks of this computer. The caller has already
+     * asked whether to install it; the access dialog and the password prompt are still shown. Also covers an app
+     * someone else installed that this account has not allowed.
+     *
+     * @param app_id  the component ID of the app
+     * @param parent_window  the window to show dialogs over ("wayland:HANDLE"), or empty
+     * @return "ready", "cancelled" or "waiting-for-parent"; anything that went wrong is a D-Bus error
+     */
+    public async string install_with_access (string app_id, string parent_window) throws Error {
+        var application = GLib.Application.get_default ();
+        application.hold ();
+        try {
+            return yield AppCenter.AccessRequest.run (app_id, parent_window);
+        } finally {
+            release_later (application);
+        }
+    }
+
+    // Once the reply has been sent. Apart, because valac copies a finally block, and with it any lambda in it
+    private static void release_later (GLib.Application application) {
+        Idle.add_once (() => application.release ());
+    }
+
+    /**
      * Uninstalls a package that's id is component_id
      *
      * @param compontent_id  the component ID to uninstall

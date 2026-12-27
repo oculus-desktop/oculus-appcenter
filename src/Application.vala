@@ -296,13 +296,14 @@ public class AppCenter.App : Gtk.Application {
     public override bool dbus_register (DBusConnection connection, string object_path) throws Error {
         base.dbus_register (connection, object_path);
 
-        if (silent) {
-            try {
-                registration_id = connection.register_object ("/com/oculusdesktop/software", DBusServer.get_default ());
-            } catch (Error e) {
-                warning (e.message);
-            }
+        // Every start, not only the background one: a D-Bus call may be what started the program
+        try {
+            registration_id = connection.register_object ("/com/oculusdesktop/software", DBusServer.get_default ());
+        } catch (Error e) {
+            warning (e.message);
+        }
 
+        if (silent) {
             try {
                 search_provider_id = connection.register_object ("/com/oculusdesktop/software/SearchProvider", search_provider);
             } catch (Error e) {
@@ -342,6 +343,11 @@ public class AppCenter.App : Gtk.Application {
     }
 
     private void on_operation_finished (AppCenterCore.Package package, AppCenterCore.Package.State state, Error? error) {
+        // A request over D-Bus asks about, and answers for, its own install
+        if (error != null && state == INSTALLING && AppCenter.AccessRequest.handles (package)) {
+            return;
+        }
+
         if (error != null && !error.matches (IOError.quark (), GLib.IOError.CANCELLED)) {
             switch (state) {
                 case INSTALLING:

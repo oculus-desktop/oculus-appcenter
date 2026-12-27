@@ -84,6 +84,19 @@ namespace Utils {
         return Environment.get_user_name ().has_prefix ("guest-");
     }
 
+    /* Shows `dialog` over another program's window, named as portals name it: "wayland:HANDLE" */
+    public static void set_parent_window (Gtk.Window dialog, string parent_window) {
+        if (!parent_window.has_prefix ("wayland:")) {
+            return;
+        }
+
+        ((Gtk.Widget) dialog).realize ();
+        var surface = dialog.get_surface () as Gdk.Wayland.Toplevel;
+        if (surface != null) {
+            surface.set_transient_for_exported (parent_window.substring ("wayland:".length));
+        }
+    }
+
     public static string normalize_component_id (string component_id) {
         if (component_id.has_suffix (".desktop")) {
             // ".desktop" is always 8 bytes in UTF-8 so we can just chop 8 bytes off the end

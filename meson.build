@@ -22,6 +22,7 @@ gobject = dependency ('gobject-2.0')
 gio = dependency ('gio-2.0')
 gee = dependency ('gee-0.8')
 gtk = dependency ('gtk4', version: '>=4.10')
+gtk_wayland = dependency ('gtk4-wayland')
 granite = dependency ('granite-7', version: '>=7.8.0')
 adwaita = dependency('libadwaita-1', version: '>=1.4')
 appstream = dependency ('appstream', version: '>=1.0')
@@ -47,6 +48,7 @@ core_deps = [
 
 dependencies = core_deps + [
     gtk,
+    gtk_wayland,
     granite,
     adwaita,
     appstream,

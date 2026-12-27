@@ -416,6 +416,12 @@ namespace AppCenterCore.AppAccess {
         }
     }
 
+    /* Whether `error`, from approving or from turning a feature on, is the password prompt having been closed */
+    public bool was_dismissed (Error error) {
+        var name = DBusError.get_remote_error (error);
+        return name == NAME + ".Error.NotAllowed" || name == "org.freedesktop.PolicyKit1.Error.Cancelled";
+    }
+
     /* Allows exactly what `held` showed; polkit asks for the password */
     public async void approve (Held held) throws Error {
         var parser = new Json.Parser ();

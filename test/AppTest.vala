@@ -8,6 +8,12 @@ private Soup.Server server;
 private FakeServices services;
 private FakeFamily family;
 
+[DBus (name = "com.oculusdesktop.AppServices.Error")]
+public errordomain FakeServiceError {
+    NOT_ALLOWED,
+    FAILED
+}
+
 [DBus (name = "com.oculusdesktop.AppServices")]
 public class FakeServices : Object {
     [DBus (visible = false)]
@@ -19,14 +25,44 @@ public class FakeServices : Object {
         facts = """{"digest": "abc", "services": [{"name": "sync", "activation": ["persistent"], "network": false, "system": false}]}""";
         added = {};
         changed = {};
+        reviews++;
         if (waiting) {
             added = { "services" };
         }
     }
 
+    /* Refuses with what the service would: a closed password prompt is NOT_ALLOWED */
+    [DBus (visible = false)]
+    public FakeServiceError? refusal = null;
+    [DBus (visible = false)]
+    public int reviews = 0;
+    /* The Editor's feature, "" for none: "off", "on" or "blocked" */
+    [DBus (visible = false)]
+    public string feature = "";
+
     public void approve (string app_id, string digest) throws Error {
+        if (refusal != null) {
+            throw refusal.copy ();
+        }
         approved = app_id + " " + digest;
         waiting = false;
+    }
+
+    public string list_features (uint user) throws Error {
+        if (feature == "") {
+            return "[]";
+        }
+        return """[{"app": "com.example.Other", "feature": "verify-user", "allowed": false, "blocked": true},
+            {"app": "com.example.Editor", "feature": "verify-user", "allowed": %s, "blocked": %s}]""".printf (
+            (feature == "on").to_string (), (feature == "blocked").to_string ());
+    }
+
+    public void set_feature (string app_id, string name, bool allowed) throws Error {
+        if (refusal != null) {
+            throw refusal.copy ();
+        }
+        assert_cmpstr (app_id + " " + name, CompareOperator.EQ, "com.example.Editor verify-user");
+        feature = allowed ? "on" : "off";
     }
 }
 
@@ -758,6 +794,217 @@ private void a_supervised_account () {
     assert_false (says (view, "Above Your Age Limit"));
 }
 
+// ---- InstallWithAccess, as another program calls it ----
+
+private class Call {
+    public string? result = null;
+    public Error? error = null;
+    public bool done {
+        get { return result != null || error != null; }
+    }
+}
+
+private Call install_with_access (string app_id, string parent_window = "") {
+    var call = new Call ();
+    try {
+        var bus = Bus.get_sync (BusType.SESSION);
+        bus.call.begin ("com.oculusdesktop.software", "/com/oculusdesktop/software", "com.oculusdesktop.software",
+                        "InstallWithAccess", new Variant ("(ss)", app_id, parent_window), new VariantType ("(s)"),
+                        DBusCallFlags.NONE, int.MAX, null, (obj, res) => {
+            try {
+                call.result = bus.call.end (res).get_child_value (0).get_string ();
+            } catch (Error e) {
+                call.error = e;
+            }
+        });
+    } catch (Error e) {
+        error (e.message);
+    }
+    return call;
+}
+
+private void answers (Call call, string result) {
+    until ("the answer " + result, () => call.done);
+    if (call.error != null) {
+        error (call.error.message);
+    }
+    assert_cmpstr (call.result, CompareOperator.EQ, result);
+}
+
+private void fails (Call call, string saying) {
+    until ("the failure", () => call.done);
+    assert_true (call.error != null);
+    if (!(saying in call.error.message)) {
+        error ("%s does not say %s", call.error.message, saying);
+    }
+}
+
+private void removed (AppCenterCore.Package what) {
+    what.uninstall.begin ();
+    until ("the removal", () => !what.installed && !what.working);
+}
+
+/* Flatpak cannot install while its remote is gone */
+private void remote_gone (bool gone) {
+    var here = Path.build_filename (root, "repo");
+    var away = here + ".away";
+    assert_cmpint (FileUtils.rename (gone ? here : away, gone ? away : here), CompareOperator.EQ, 0);
+}
+
+private void asked_to_install () {
+    var game = package ("com.example.Game");
+    assert_false (game.installed);
+    // Nothing to allow: installed without asking anything
+    answers (install_with_access ("com.example.Game"), "ready");
+    assert_true (game.installed);
+    assert_null (window_of (typeof (AppCenter.ApproveAccessDialog)));
+    // And then at once, whatever the parent window
+    answers (install_with_access ("com.example.Game", "x11:1234"), "ready");
+    removed (game);
+
+    fails (install_with_access ("com.example.Nothing"), "Failed to find package");
+}
+
+private void asked_to_allow () {
+    var editor = package ("com.example.Editor");
+    assert_true (editor.installed);
+    services.waiting = true;
+
+    var call = install_with_access ("com.example.Editor");
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.CANCEL);
+    answers (call, "cancelled");
+    assert_cmpstr (services.approved, CompareOperator.EQ, "");
+
+    services.refusal = new FakeServiceError.NOT_ALLOWED ("Not authorized");
+    call = install_with_access ("com.example.Editor");
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.ACCEPT);
+    answers (call, "cancelled");
+
+    services.refusal = new FakeServiceError.FAILED ("The app has changed since this was shown");
+    call = install_with_access ("com.example.Editor");
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.ACCEPT);
+    fails (call, "The app has changed");
+    services.refusal = null;
+
+    // Two requests for one app are asked about once, and both told
+    var first = install_with_access ("com.example.Editor");
+    wait_window (typeof (AppCenter.ApproveAccessDialog));
+    var reviews = services.reviews;
+    var second = install_with_access ("com.example.Editor");
+    settle (300);
+    assert_cmpint (services.reviews, CompareOperator.EQ, reviews);
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.ACCEPT);
+    answers (first, "ready");
+    answers (second, "ready");
+    assert_cmpstr (services.approved, CompareOperator.EQ, "com.example.Editor abc");
+}
+
+private void asked_for_a_feature_turned_off () {
+    services.feature = "on";
+    answers (install_with_access ("com.example.Editor"), "ready");
+
+    services.feature = "blocked";
+    fails (install_with_access ("com.example.Editor"), "An administrator or parent turned this off");
+
+    services.feature = "off";
+    services.refusal = new FakeServiceError.NOT_ALLOWED ("Not authorized");
+    answers (install_with_access ("com.example.Editor"), "cancelled");
+    services.refusal = new FakeServiceError.FAILED ("No such switch");
+    fails (install_with_access ("com.example.Editor"), "No such switch");
+    assert_cmpstr (services.feature, CompareOperator.EQ, "off");
+
+    services.refusal = null;
+    answers (install_with_access ("com.example.Editor"), "ready");
+    assert_cmpstr (services.feature, CompareOperator.EQ, "on");
+}
+
+private void asked_to_install_what_is_held () {
+    var paint = package ("com.example.Paint");
+    assert_false (paint.installed);
+    remote_gone (true);
+
+    // Not held back: what went wrong is the answer, with no dialog of Software's own
+    var call = install_with_access ("com.example.Paint");
+    until ("the failure", () => call.done);
+    assert_true (call.error != null);
+    assert_null (window_of (typeof (InstallFailDialog)));
+    assert_false (paint.installed);
+
+    services.waiting = true;
+    call = install_with_access ("com.example.Paint");
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.CANCEL);
+    answers (call, "cancelled");
+    assert_null (window_of (typeof (InstallFailDialog)));
+
+    call = install_with_access ("com.example.Paint");
+    wait_window (typeof (AppCenter.ApproveAccessDialog));
+    remote_gone (false);
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.ACCEPT);
+    answers (call, "ready");
+    assert_true (paint.installed);
+    assert_cmpstr (services.approved, CompareOperator.EQ, "com.example.Paint abc");
+    removed (paint);
+}
+
+private void asked_on_a_supervised_account () {
+    family.supervised = true;
+    family.requests_changed ();
+    until ("supervision", () => AppCenterCore.Family.get_default ().supervised);
+
+    // Installed, not yet allowed: a parent is asked
+    services.waiting = true;
+    answers (install_with_access ("com.example.Editor"), "waiting-for-parent");
+    assert_true (family.asked.has_prefix ("oculus app/com.example.Editor/"));
+    services.waiting = false;
+    family.asked = "";
+    family.requests_changed ();
+
+    // An app that can get round the website filter says so first
+    var call = install_with_access ("com.example.Game");
+    answer (typeof (Granite.MessageDialog), Gtk.ResponseType.CANCEL);
+    answers (call, "cancelled");
+    assert_cmpstr (family.asked, CompareOperator.EQ, "");
+
+    family.refuse = true;
+    call = install_with_access ("com.example.Game");
+    answer (typeof (Granite.MessageDialog), Gtk.ResponseType.ACCEPT);
+    fails (call, "No parent is linked");
+    family.refuse = false;
+
+    call = install_with_access ("com.example.Game");
+    answer (typeof (Granite.MessageDialog), Gtk.ResponseType.ACCEPT);
+    answers (call, "waiting-for-parent");
+    assert_true (family.asked.has_prefix ("oculus app/com.example.Game/"));
+    assert_false (package ("com.example.Game").installed);
+
+    // Already asked: not asked again
+    until ("the request", () => AppCenterCore.Family.get_default ().state_of (
+        family.asked.split (" ")[1]) == "waiting");
+    answers (install_with_access ("com.example.Game"), "waiting-for-parent");
+    assert_null (window_of (typeof (Granite.MessageDialog)));
+}
+
+/* A dialog over another program's window, which only a Wayland compositor can name */
+private void asked_over_another_window () {
+    var toplevel = window ().get_surface () as Gdk.Wayland.Toplevel;
+    if (toplevel == null) {
+        Test.skip ("needs Wayland");
+        return;
+    }
+    string? handle = null;
+    toplevel.export_handle ((obj, exported) => handle = exported);
+    until ("the window's handle", () => handle != null);
+
+    services.waiting = true;
+    var call = install_with_access ("com.example.Editor", "wayland:" + handle);
+    var dialog = wait_window (typeof (AppCenter.ApproveAccessDialog));
+    settle (500);
+    assert_true (dialog.get_mapped ());
+    answer (typeof (AppCenter.ApproveAccessDialog), Gtk.ResponseType.CANCEL);
+    answers (call, "cancelled");
+    toplevel.unexport_handle ();
+}
+
 private void closing_the_window () {
     var closed = window ();
     closed.close ();
@@ -783,6 +1030,8 @@ private bool start_web_server (out string url) {
 private void set_up (void* fixture) {
     services.waiting = false;
     services.approved = "";
+    services.refusal = null;
+    services.feature = "";
     family.supervised = false;
     family.refuse = false;
     family.asked = "";
@@ -1031,6 +1280,15 @@ private void add_scenarios () {
     app_suite.add (new TestCase ("desktop-services", set_up, (fixture) => the_desktops_services (), tear_down));
     app_suite.add (new TestCase ("allow", set_up, (fixture) => allowing_more_access (), tear_down));
     app_suite.add (new TestCase ("supervised", set_up, (fixture) => a_supervised_account (), tear_down));
+    app_suite.add (new TestCase ("request-install", set_up, (fixture) => asked_to_install (), tear_down));
+    app_suite.add (new TestCase ("request-allow", set_up, (fixture) => asked_to_allow (), tear_down));
+    app_suite.add (new TestCase ("request-feature", set_up,
+        (fixture) => asked_for_a_feature_turned_off (), tear_down));
+    app_suite.add (new TestCase ("request-held", set_up, (fixture) => asked_to_install_what_is_held (), tear_down));
+    app_suite.add (new TestCase ("request-supervised", set_up,
+        (fixture) => asked_on_a_supervised_account (), tear_down));
+    app_suite.add (new TestCase ("request-parent-window", set_up,
+        (fixture) => asked_over_another_window (), tear_down));
     TestSuite.get_root ().add_suite ((owned) app_suite);
     // Last: it closes the window the others use
     Test.add_func ("/app/close", closing_the_window);
