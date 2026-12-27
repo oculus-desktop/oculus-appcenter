@@ -192,12 +192,28 @@ public class AppCenter.App : Gtk.Application {
             AppCenterCore.UpdateManager.get_default ().update_all.begin ();
         });
 
+        // Clicking the "has been installed" notification, which may be what started the program
+        var open_application_action = new SimpleAction ("open-application", VariantType.STRING);
+        open_application_action.activate.connect ((component_id) => {
+            var package = flatpak_backend.get_package_for_component_id (component_id.get_string ());
+            if (package == null || !package.get_can_launch ()) {
+                return;
+            }
+
+            try {
+                package.launch ();
+            } catch (Error e) {
+                warning ("Failed to launch %s: %s", package.name, e.message);
+            }
+        });
+
         add_action (quit_action);
         add_action (show_updates_action);
         add_action (refresh_action);
         add_action (repair_action);
         add_action (show_sources_action);
         add_action (update_all_action);
+        add_action (open_application_action);
         set_accels_for_action ("app.quit", {"<Control>q"});
         set_accels_for_action ("app.refresh", {"<Control>r"});
 
@@ -377,7 +393,9 @@ public class AppCenter.App : Gtk.Application {
                 notification.set_icon (new ThemedIcon ("process-completed"));
 
                 if (package.get_can_launch ()) {
-                    notification.set_default_action ("app.open-application");
+                    notification.set_default_action_and_target_value (
+                        "app.open-application", new Variant.string (package.component.id)
+                    );
                 }
 
                 send_notification ("installed", notification);

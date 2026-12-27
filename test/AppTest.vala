@@ -7,6 +7,7 @@ private AppCenter.App app;
 private Soup.Server server;
 private FakeServices services;
 private FakeFamily family;
+private FakeNotifications notifications;
 
 [DBus (name = "com.oculusdesktop.AppServices.Error")]
 public errordomain FakeServiceError {
@@ -100,6 +101,22 @@ public class FakeFamily : Object {
         }
         return "[{\"request\": {\"incoming\": false, \"kind\": \"install\", \"detail\": \"%s\", \"state\": \"waiting\"}}]"
             .printf (asked.split (" ")[1]);
+    }
+}
+
+/* The desktop's notification service, keeping what it was last sent under each ID */
+[DBus (name = "org.gtk.Notifications")]
+public class FakeNotifications : Object {
+    [DBus (visible = false)]
+    public HashTable<string, HashTable<string, Variant>> sent =
+        new HashTable<string, HashTable<string, Variant>> (str_hash, str_equal);
+
+    public void add_notification (string app_id, string id, HashTable<string, Variant> notification) throws Error {
+        sent[id] = notification;
+    }
+
+    public void remove_notification (string app_id, string id) throws Error {
+        sent.remove (id);
     }
 }
 
@@ -1011,6 +1028,26 @@ private void closing_the_window () {
     until ("the window to go", () => app.active_window == null);
 }
 
+// Runs after the window is closed, which is how the notification is mostly clicked
+private void clicking_the_installed_notification () {
+    assert_null (app.active_window);
+    notifications.sent.remove ("installed");
+    backend ().operation_finished (package ("com.example.Editor"), AppCenterCore.Package.State.INSTALLING, null);
+    until ("the notification", () => notifications.sent.contains ("installed"));
+
+    var notification = notifications.sent["installed"];
+    assert_nonnull (notification["default-action"]);
+    var action = notification["default-action"].get_string ();
+    assert_true (action.has_prefix ("app."));
+    action = action.substring (4);
+    assert_true (app.has_action (action));
+
+    var launched = Path.build_filename (root, "launched");
+    assert_false (FileUtils.test (launched, FileTest.EXISTS));
+    app.activate_action (action, notification["default-action-target"]);
+    until ("the app to be launched", () => FileUtils.test (launched, FileTest.EXISTS));
+}
+
 private bool start_web_server (out string url) {
     server = (Soup.Server) Object.new (typeof (Soup.Server));
     server.add_handler ("/fetch", (srv, message, path, query) => {
@@ -1292,6 +1329,7 @@ private void add_scenarios () {
     TestSuite.get_root ().add_suite ((owned) app_suite);
     // Last: it closes the window the others use
     Test.add_func ("/app/close", closing_the_window);
+    Test.add_func ("/app/installed-notification", clicking_the_installed_notification);
 }
 
 private void prepare () {
@@ -1372,6 +1410,11 @@ esac
     Environment.set_variable ("PATH", "%s:%s".printf (Path.build_filename (root, "bin"),
                                                       Environment.get_variable ("PATH")), true);
 
+    // Stands in for the installed Editor, to see that it was launched: this folder comes before Flatpak's export
+    DirUtils.create_with_parents (Path.build_filename (root, "data", "applications"), 0700);
+    put_file (Path.build_filename (root, "data", "applications", "com.example.Editor.desktop"),
+              "[Desktop Entry]\nType=Application\nName=Example Editor\nExec=touch %s/launched\n".printf (root));
+
     var shots = Path.build_filename (root, "shots");
     DirUtils.create (shots, 0700);
     web = File.new_for_path (shots).get_uri ();
@@ -1433,6 +1476,12 @@ public static int main (string[] args) {
         var bus = Bus.get_sync (BusType.SYSTEM);
         bus.exit_on_close = false;
         Bus.get_sync (BusType.SESSION).exit_on_close = false;
+        // Owned before the program sends its first notification, which is when GLib picks who to send to
+        notifications = new FakeNotifications ();
+        var session = Bus.get_sync (BusType.SESSION);
+        session.register_object ("/org/gtk/Notifications", notifications);
+        session.call_sync ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "RequestName",
+                           new Variant ("(su)", "org.gtk.Notifications", 0), null, DBusCallFlags.NONE, -1);
         services = new FakeServices ();
         family = new FakeFamily ();
         bus.register_object ("/com/oculusdesktop/AppServices", services);
