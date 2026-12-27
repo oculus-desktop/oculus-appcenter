@@ -185,7 +185,7 @@ namespace AppCenterCore.AppAccess {
     }
 
     /* What the computer does for an app itself, which each person allows and may take back */
-    private const string[] FEATURES = { "identify-callers", "verify-user", "keep-secrets" };
+    private const string[] FEATURES = { "identify-callers", "verify-user", "keep-secrets", "panel-indicator" };
 
     /* What a new install is told. An app with no services of its own installs nothing: it only asks. */
     public static string explanation (string facts_json) throws Error {
@@ -210,6 +210,8 @@ namespace AppCenterCore.AppAccess {
                 return _("Identify other apps");
             case "keep-secrets":
                 return _("Keep its data locked to you");
+            case "panel-indicator":
+                return _("Add an indicator to the panel");
             default:
                 return _("Ask you to confirm it's you");
         }
@@ -221,6 +223,8 @@ namespace AppCenterCore.AppAccess {
                 return _("Learns which app is asking it for something.");
             case "keep-secrets":
                 return _("Keeps the key to its saved data in the security chip, opened when you sign in.");
+            case "panel-indicator":
+                return _("Shows its own icon and menu at the top of the screen. It can also draw over other apps and read the keyboard while it does.");
             default:
                 return _("Asks for your password or PIN before it does something for you.");
         }
@@ -232,6 +236,8 @@ namespace AppCenterCore.AppAccess {
                 return "dialog-information-symbolic";
             case "keep-secrets":
                 return "changes-prevent-symbolic";
+            case "panel-indicator":
+                return "view-more-horizontal-symbolic";
             default:
                 return "dialog-password-symbolic";
         }
