@@ -259,6 +259,8 @@ private void an_app_that_only_asks_is_not_said_to_install_anything () {
         assert_true (AppCenterCore.AppAccess.explanation (asks).contains ("asks this computer"));
         var installs = "{\"services\": [{}], \"verify-user\": true}";
         assert_true (AppCenterCore.AppAccess.explanation (installs).contains ("run outside the app"));
+        var keeps = "{\"services\": [], \"keep-secrets\": true}";
+        assert_true (AppCenterCore.AppAccess.explanation (keeps).contains ("asks this computer"));
     } catch (Error e) {
         assert_not_reached ();
     }
@@ -266,11 +268,16 @@ private void an_app_that_only_asks_is_not_said_to_install_anything () {
 
 private void features_are_shown_and_switched () {
     var facts = "{\"root-helper\": false, \"host-mounts\": false, \"commands\": [], \"policies\": []," +
-        " \"services\": [], \"identify-callers\": true, \"verify-user\": true, \"changed\": {\"verify-user\": \"new\"}}";
+        " \"services\": [], \"identify-callers\": true, \"verify-user\": true, \"keep-secrets\": true," +
+        " \"changed\": {\"verify-user\": \"new\"}}";
     try {
         var items = AppCenterCore.AppAccess.describe (facts);
         assert_nonnull (titled (items, "Identify other apps"));
         assert_cmpstr (titled (items, "Ask you to confirm it's you").changed, EQ, "new");
+        var keeps = titled (items, "Keep its data locked to you");
+        assert_cmpstr (keeps.icon, EQ, "changes-prevent-symbolic");
+        assert_cmpstr (keeps.detail, EQ,
+                       "Keeps the key to its saved data in the security chip, opened when you sign in.");
     } catch (Error e) {
         error ("%s", e.message);
     }

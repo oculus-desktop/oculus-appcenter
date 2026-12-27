@@ -185,16 +185,19 @@ namespace AppCenterCore.AppAccess {
     }
 
     /* What the computer does for an app itself, which each person allows and may take back */
-    private const string[] FEATURES = { "identify-callers", "verify-user" };
+    private const string[] FEATURES = { "identify-callers", "verify-user", "keep-secrets" };
 
     /* What a new install is told. An app with no services of its own installs nothing: it only asks. */
     public static string explanation (string facts_json) throws Error {
         var parser = new Json.Parser ();
         parser.load_from_data (facts_json);
         var facts = parser.get_root ().get_object ();
-        var only_asks = facts.has_member ("services") && facts.get_array_member ("services").get_length () == 0
-            && ((facts.has_member (FEATURES[0]) && facts.get_boolean_member (FEATURES[0]))
-                || (facts.has_member (FEATURES[1]) && facts.get_boolean_member (FEATURES[1])));
+        var asks = false;
+        foreach (unowned var feature in FEATURES) {
+            asks = asks || (facts.has_member (feature) && facts.get_boolean_member (feature));
+        }
+        var only_asks = asks && facts.has_member ("services")
+            && facts.get_array_member ("services").get_length () == 0;
 
         return only_asks
             ? _("It asks this computer to do these things for it. Only allow this if you trust it.")
@@ -202,16 +205,36 @@ namespace AppCenterCore.AppAccess {
     }
 
     public string feature_title (string feature) {
-        return feature == "identify-callers" ? _("Identify other apps") : _("Ask you to confirm it's you");
+        switch (feature) {
+            case "identify-callers":
+                return _("Identify other apps");
+            case "keep-secrets":
+                return _("Keep its data locked to you");
+            default:
+                return _("Ask you to confirm it's you");
+        }
     }
 
     public string feature_detail (string feature) {
-        return feature == "identify-callers" ? _("Learns which app is asking it for something.")
-            : _("Asks for your password or PIN before it does something for you.");
+        switch (feature) {
+            case "identify-callers":
+                return _("Learns which app is asking it for something.");
+            case "keep-secrets":
+                return _("Keeps the key to its saved data in the security chip, opened when you sign in.");
+            default:
+                return _("Asks for your password or PIN before it does something for you.");
+        }
     }
 
     private string feature_icon (string feature) {
-        return feature == "identify-callers" ? "dialog-information-symbolic" : "dialog-password-symbolic";
+        switch (feature) {
+            case "identify-callers":
+                return "dialog-information-symbolic";
+            case "keep-secrets":
+                return "changes-prevent-symbolic";
+            default:
+                return "dialog-password-symbolic";
+        }
     }
 
     /* How one of them stands for the person using Software */
