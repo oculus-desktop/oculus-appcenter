@@ -77,6 +77,7 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
         toolbar_view.add_top_bar (headerbar);
 
         child = toolbar_view;
+        Marble.Flat.page (this);
         title = category.name;
 
         populate ();

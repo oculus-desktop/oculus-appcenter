@@ -100,6 +100,7 @@ public class AppCenter.PanelPluginDetailsView : Adw.NavigationPage {
         var toolbar_view = new Adw.ToolbarView () { content = scrolled };
         toolbar_view.add_top_bar (headerbar);
         child = toolbar_view;
+        Marble.Flat.page (this);
 
         var handler = plugins.changed.connect (() => check_added.begin (plugin.id));
         hidden.connect (() => plugins.disconnect (handler));

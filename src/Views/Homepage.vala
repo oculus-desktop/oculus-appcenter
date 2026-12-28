@@ -42,7 +42,6 @@ public class AppCenter.Homepage : Adw.NavigationPage {
     }
 
     construct {
-        add_css_class (Granite.STYLE_CLASS_VIEW);
         hexpand = true;
         vexpand = true;
 
@@ -189,8 +188,11 @@ public class AppCenter.Homepage : Adw.NavigationPage {
             content = scrolled_window
         };
         toolbar_view.add_top_bar (headerbar);
+        // On the toolbar view, inside the flat page: white where the theme is solid, and part of the glass where not
+        toolbar_view.add_css_class (Granite.STYLE_CLASS_VIEW);
 
         child = toolbar_view;
+        Marble.Flat.page (this);
         title = _("Home");
 
         var local_package = App.local_package;

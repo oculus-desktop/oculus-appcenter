@@ -773,6 +773,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         toolbar_view.add_top_bar (headerbar);
 
         child = toolbar_view;
+        Marble.Flat.page (this);
         title = package.name;
         tag = package.hash;
 

@@ -38,6 +38,9 @@ posix = meson.get_compiler('vala').find_library('posix')
 
 dbus = dependency ('dbus-1')
 
+# Flat windows: pages that themes can turn to glass
+marble = dependency('marble-7')
+
 core_deps = [
     glib,
     gobject,
@@ -50,6 +53,7 @@ dependencies = core_deps + [
     gtk,
     gtk_wayland,
     granite,
+    marble,
     adwaita,
     appstream,
     flatpak,

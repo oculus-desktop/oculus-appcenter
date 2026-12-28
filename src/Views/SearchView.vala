@@ -99,9 +99,10 @@ public class AppCenter.SearchView : Adw.NavigationPage {
         };
         toolbarview.add_top_bar (headerbar);
 
-        add_css_class (Granite.STYLE_CLASS_VIEW);
+        toolbarview.add_css_class (Granite.STYLE_CLASS_VIEW);
         add_css_class ("search");
         child = toolbarview;
+        Marble.Flat.page (this);
         /// TRANSLATORS: the name of the Search view
         title = C_("view", "Search");
 

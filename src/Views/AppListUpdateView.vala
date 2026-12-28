@@ -130,6 +130,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         toolbarview.add_css_class (Granite.STYLE_CLASS_VIEW);
 
         child = toolbarview;
+        Marble.Flat.page (this);
         /// TRANSLATORS: the name of the Installed Apps view
         title = C_("view", "Installed");
 
