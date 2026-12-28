@@ -1,0 +1,122 @@
+* Mon Dec 28 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-26
+- feat: see-through flat pages under Stained Glass, with Marble
+- Docs: maintained by Oculus, not a fork [skip ci]
+
+* Sun Dec 27 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-25
+- feat: show the panel indicator feature in the access review
+
+* Sun Dec 27 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-24
+- fix: open the app when its installed notification is clicked
+
+* Sun Dec 27 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-23
+- feat: show the keep-secrets feature in the access review
+- feat: install an app and allow what it asks, for another program
+
+* Sun Dec 27 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-22
+- feat: show and switch what an app may ask this computer
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-21
+- fix: change packages only on the main thread when the catalog reloads
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-20
+- fix: set the progress label from the main thread
+- feat: show panel plugins as a catalog with screenshots, categories, sorting and a page per plugin
+- test: the panel plugins page against a stand-in omarchy; put a switch back when its change fails
+- feat: add panel plugins
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-19
+- test: move shared setup into fixtures
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-18
+- fix: list an author's other apps from the source they are installed from
+- test: wait for the screenshots to be laid out before pressing their arrow
+- test: run the whole program against a throwaway Flatpak installation
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-17
+- test: VR hardware permission parsing and its card
+- feat: say that an app may use VR controllers and trackers (--hidraw=vr)
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-16
+- ci: release from a green main
+- test: cover access descriptions, payment and family; run tests in CI
+
+* Wed Dec 23 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-15
+- Outdated mise developer tools are listed, counted and updated with apps
+
+* Wed Dec 23 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-14
+- Redesigned Updates screen: per-app progress, skip and stop, and shared runtimes counted once
+
+* Tue Dec 22 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-13
+- Show system software and owned folders an app asks for
+
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-12
+- Hide apps this Oculus release can't run and show hardware, audio and folder access
+
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-11
+- Stop the repair policy letting any signed-in user run flatpak as root
+
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-10
+- Show apps that switch services, download parts or share folders
+
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-9
+- Show what an app may do outside its sandbox, and ask before allowing it
+
+* Sat Dec 19 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-8
+- Hide renamed apps, and move installed users to the new app ID
+
+* Fri Dec 18 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-7
+- Show "Works on Oculus" for curated apps that don't use the system toolkit
+
+* Sun Dec 13 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-5
+- Merge upstream elementary 8.5.0: release notes and translations
+
+* Wed Dec 09 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-4
+- Merge upstream elementary changes of 2026-12-09: release notes and translations
+
+* Mon Dec 07 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-3
+- App links open from the best source, and the app list is refreshed before falling back to search
+
+* Sun Dec 06 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-2
+- Made for Oculus badge uses the Oculus logo with a fixed-colour checkmark; stale elementary OS badge strings removed from translations and release notes
+- All changes now live in our repository (tag 27.0-2); the old patches are removed
+
+* Sat Dec 05 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-1
+- Oculus Desktop 27.0: version and tag 27.0-1 (upstream base 8.4.0); app IDs are com.oculusdesktop.*
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-11
+- Every app installs and updates like a free one: no prices, no paid/free distinction, no "Paid Apps" section; third-party donation links stay
+- "Automatically Update Apps" (was "Free & Purchased")
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-10
+- Hide apps from browsing and search (hidden-apps setting, Hide button, Hidden apps list in Software sources)
+- Protected system apps listed in /usr/share/oculus/protected-apps.list can't be uninstalled
+- Rank an app available from several remotes by remote priority (Oculus, Fedora, Flathub)
+- Optional remotes use the image's in-image-apps filter
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-9
+- AppStream metadata: also drop the stock screenshots when they carry translated captions
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-8
+- Ship the upstream license text with the package
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-7
+- AppStream metadata: keep the Oculus AppCenter screenshot; drop the updates and payment ones that still show elementary OS
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-6
+- AppStream metadata: drop the stock screenshots that still show elementary OS or an empty state
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-5
+- Tag 8.4.0-oculus.3: rebrand to Software, Oculus remote only, optional Software sources dialog
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-4
+- AppStream metadata: serve screenshots from the Oculus repository and drop upstream issue links from release notes
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-3
+- AppStream metadata: developer is the Oculus Desktop Project, crediting upstream work by elementary, Inc.
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-2
+- AppStream metadata: drop elementary.io donation/translate/contact links; point homepage, help and bug tracker at Oculus Desktop
+
+* Thu Dec 03 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.4.0-1
+- Initial package from tag 8.4.0
+
