@@ -49,8 +49,10 @@ Load and preview a local AppStream XML metadata file, your local metadata will s
 
     com.oculusdesktop.software --load-local /path/to/file.appdata.xml
 
-## Oculus Desktop fork
+## Changes in Oculus Desktop
 
-AppCenter here is Flatpak-only by design: host OS packages (RPM/PackageKit) are never touched, because
+Software originated as elementary AppCenter, has been heavily modified and is maintained by Oculus.
+
+It is Flatpak-only by design: host OS packages (RPM/PackageKit) are never touched, because
 Oculus Desktop is an immutable `fedora-bootc` image. Firmware updates are handled by Settings → System →
 Firmware, not AppCenter. The dead `hide_upstream_distro_apps` option (no code consumed it) was removed.
