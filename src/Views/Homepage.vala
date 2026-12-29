@@ -130,16 +130,16 @@ public class AppCenter.Homepage : Adw.NavigationPage {
             tooltip_text = C_("action", "Search"),
             valign = CENTER
         };
-        search_button.add_css_class (Granite.STYLE_CLASS_LARGE_ICONS);
+        search_button.add_css_class ("large-icons");
 
         var updates_button = new Gtk.Button.from_icon_name ("software-update-available") {
             action_name = "app.show-updates",
             tooltip_text = C_("view", "Updates & installed apps")
         };
-        updates_button.add_css_class (Granite.STYLE_CLASS_LARGE_ICONS);
+        updates_button.add_css_class ("large-icons");
 
         updates_badge = new Gtk.Label ("!");
-        updates_badge.add_css_class (Granite.STYLE_CLASS_BADGE);
+        updates_badge.add_css_class ("badge");
         unowned var update_manager = AppCenterCore.UpdateManager.get_default ();
         update_manager.bind_property (
             "n-updates", updates_badge, "label", SYNC_CREATE,
@@ -189,7 +189,7 @@ public class AppCenter.Homepage : Adw.NavigationPage {
         };
         toolbar_view.add_top_bar (headerbar);
         // On the toolbar view, inside the flat page: white where the theme is solid, and part of the glass where not
-        toolbar_view.add_css_class (Granite.STYLE_CLASS_VIEW);
+        toolbar_view.add_css_class ("view");
 
         child = toolbar_view;
         Marble.Flat.page (this);

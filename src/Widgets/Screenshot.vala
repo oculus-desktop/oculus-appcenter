@@ -45,7 +45,7 @@ public class AppCenter.Screenshot : Granite.Bin {
     public void set_branding (AppCenterCore.Package package) {
         set_accent_color (package.get_color_primary ());
 
-        Granite.Settings.get_default ().notify["prefers-color-scheme"].connect (() => {
+        Gtk.Settings.get_default ().notify["gtk-interface-color-scheme"].connect (() => {
             set_accent_color (package.get_color_primary ());
         });
     }

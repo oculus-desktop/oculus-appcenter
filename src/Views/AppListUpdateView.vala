@@ -87,7 +87,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
             action_name = "app.show-sources",
             child = new Gtk.Label (_("Software Sources…")) { xalign = 0 }
         };
-        sources_menuitem.add_css_class (Granite.STYLE_CLASS_MENUITEM);
+        sources_menuitem.add_css_class ("menuitem");
 
         var menu_popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         menu_popover_box.append (automatic_updates_button);
@@ -96,7 +96,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
         var menu_popover = new Gtk.Popover () {
             child = menu_popover_box
         };
-        menu_popover.add_css_class (Granite.STYLE_CLASS_MENU);
+        menu_popover.add_css_class ("menu");
 
         var menu_button = new Gtk.MenuButton () {
             icon_name = "open-menu",
@@ -107,14 +107,14 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
                 "F10"
             )
         };
-        menu_button.add_css_class (Granite.STYLE_CLASS_LARGE_ICONS);
+        menu_button.add_css_class ("large-icons");
 
         var search_button = new Gtk.Button.from_icon_name ("edit-find") {
             action_name = "win.search",
             /// TRANSLATORS: the action of searching
             tooltip_text = C_("action", "Search")
         };
-        search_button.add_css_class (Granite.STYLE_CLASS_LARGE_ICONS);
+        search_button.add_css_class ("large-icons");
 
         var headerbar = new Gtk.HeaderBar () {
             title_widget = new Gtk.Grid () { visible = false }
@@ -127,7 +127,7 @@ public class AppCenter.Views.AppListUpdateView : Adw.NavigationPage {
             content = content
         };
         toolbarview.add_top_bar (headerbar);
-        toolbarview.add_css_class (Granite.STYLE_CLASS_VIEW);
+        toolbarview.add_css_class ("view");
 
         child = toolbarview;
         Marble.Flat.page (this);

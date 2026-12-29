@@ -56,7 +56,7 @@ public class AppCenter.Widgets.InstalledPackageRowGrid : Granite.Bin {
             valign = END,
             xalign = 0
         };
-        package_name.add_css_class (Granite.STYLE_CLASS_H3_LABEL);
+        package_name.add_css_class ("title-3");
 
         var release_button = new Gtk.Button.from_icon_name ("view-reader-symbolic") {
             margin_start = 12,
