@@ -99,7 +99,7 @@ public class AppCenter.SearchView : Adw.NavigationPage {
         };
         toolbarview.add_top_bar (headerbar);
 
-        toolbarview.add_css_class (Granite.STYLE_CLASS_VIEW);
+        toolbarview.add_css_class ("view");
         add_css_class ("search");
         child = toolbarview;
         Marble.Flat.page (this);

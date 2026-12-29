@@ -96,7 +96,7 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
         var network_info_bar = new Gtk.InfoBar () {
             message_type = Gtk.MessageType.WARNING
         };
-        network_info_bar.add_css_class (Granite.STYLE_CLASS_BACKGROUND);
+        network_info_bar.add_css_class ("background");
         network_info_bar.add_child (network_info_bar_label);
         network_info_bar.add_button (_("Network Settings…"), Gtk.ResponseType.ACCEPT);
 
@@ -116,7 +116,7 @@ public class AppCenter.MainWindow : Gtk.ApplicationWindow {
             var demo_mode_info_bar = new Gtk.InfoBar () {
                 message_type = WARNING
             };
-            demo_mode_info_bar.add_css_class (Granite.STYLE_CLASS_BACKGROUND);
+            demo_mode_info_bar.add_css_class ("background");
             demo_mode_info_bar.add_child (demo_mode_info_bar_label);
 
             box.append (demo_mode_info_bar);

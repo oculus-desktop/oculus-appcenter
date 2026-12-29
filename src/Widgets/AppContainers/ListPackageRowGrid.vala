@@ -33,7 +33,7 @@ public class AppCenter.Widgets.ListPackageRowGrid : Granite.Bin {
             wrap = true,
             xalign = 0
         };
-        package_name.add_css_class (Granite.STYLE_CLASS_H3_LABEL);
+        package_name.add_css_class ("title-3");
 
         var package_summary = new Gtk.Label (package.get_summary ()) {
             ellipsize = END,

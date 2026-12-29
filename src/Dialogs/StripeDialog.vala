@@ -76,7 +76,7 @@ public class AppCenter.Widgets.StripeDialog : Granite.Dialog {
         var primary_label = new Gtk.Label (_("Pay $%d for %s").printf (amount, app_name)) {
             xalign = 0
         };
-        primary_label.add_css_class (Granite.STYLE_CLASS_TITLE_LABEL);
+        primary_label.add_css_class ("title");
 
         var secondary_label = new Gtk.Label (
             _("This is a one time payment suggested by the developer. You can also choose your own price.")
@@ -324,7 +324,7 @@ public class AppCenter.Widgets.StripeDialog : Granite.Dialog {
             var label = new Gtk.Label (_("Processing")) {
                 hexpand = true
             };
-            label.add_css_class (Granite.STYLE_CLASS_H2_LABEL);
+            label.add_css_class ("title-2");
 
             var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 12) {
                 valign = Gtk.Align.CENTER,

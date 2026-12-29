@@ -33,8 +33,8 @@ public class AppCenter.ReleasesDialog : Granite.Dialog {
             margin_start = 6,
             selection_mode = NONE
         };
-        releases_list.add_css_class (Granite.STYLE_CLASS_RICH_LIST);
-        releases_list.add_css_class (Granite.STYLE_CLASS_BACKGROUND);
+        releases_list.add_css_class ("rich-list");
+        releases_list.add_css_class ("background");
 
         var release_scrolled_window = new Gtk.ScrolledWindow () {
             child = releases_list,

@@ -56,14 +56,14 @@ public class AppCenter.CategoryView : Adw.NavigationPage {
         stack.add_child (scrolled);
 
         var title_label = new Gtk.Label (category.name);
-        title_label.add_css_class (Granite.STYLE_CLASS_TITLE_LABEL);
+        title_label.add_css_class ("title");
 
         var search_button = new Gtk.Button.from_icon_name ("edit-find") {
             action_name = "win.search",
             /// TRANSLATORS: the action of searching
             tooltip_text = C_("action", "Search")
         };
-        search_button.add_css_class (Granite.STYLE_CLASS_LARGE_ICONS);
+        search_button.add_css_class ("large-icons");
 
         var headerbar = new Gtk.HeaderBar () {
             title_widget = title_label

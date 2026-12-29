@@ -689,9 +689,9 @@ public class AppCenterCore.Package : Object {
 
         string? color_primary = null;
         var gtk_settings = Gtk.Settings.get_default ();
-        if (color_primary_light != null && !gtk_settings.gtk_application_prefer_dark_theme) {
+        if (color_primary_light != null && gtk_settings.gtk_interface_color_scheme != DARK) {
             color_primary = color_primary_light;
-        } else if (color_primary_dark != null && gtk_settings.gtk_application_prefer_dark_theme) {
+        } else if (color_primary_dark != null && gtk_settings.gtk_interface_color_scheme == DARK) {
             color_primary = color_primary_dark;
         } else if (color_primary_unknown != null) {
             color_primary = color_primary_unknown;
@@ -815,7 +815,7 @@ public class AppCenterCore.Package : Object {
         bool has_matching_environment = false;
         bool has_matching_style = false;
         var desktop_environment = Environment.get_variable ("XDG_SESSION_DESKTOP");
-        var prefer_dark_style = Gtk.Settings.get_default ().gtk_application_prefer_dark_theme;
+        var prefer_dark_style = Gtk.Settings.get_default ().gtk_interface_color_scheme == DARK;
         var desktop_style = prefer_dark_style? AppStream.ColorSchemeKind.DARK.to_string () : AppStream.ColorSchemeKind.LIGHT.to_string ();
 
         component.sort_screenshots (desktop_environment, desktop_style.to_string (), false);

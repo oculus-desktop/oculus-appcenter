@@ -62,7 +62,7 @@ private class AppCenter.AuthorView : Gtk.Box {
 
         append (clamp);
         add_css_class ("bottom-toolbar");
-        add_css_class (Granite.STYLE_CLASS_FLAT);
+        add_css_class ("flat");
 
         flowbox.child_activated.connect ((child) => {
             var package = ((AppCenter.Widgets.ListPackageRowGrid) child.get_child ()).package;

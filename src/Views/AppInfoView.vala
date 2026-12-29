@@ -76,7 +76,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
         var title_widget = new Gtk.Box (HORIZONTAL, 0);
         title_widget.append (title_image);
         title_widget.append (title_label);
-        title_widget.add_css_class (Granite.STYLE_CLASS_TITLE_LABEL);
+        title_widget.add_css_class ("title");
 
         var title_revealer = new Gtk.Revealer () {
             child = title_widget,
@@ -1146,7 +1146,7 @@ public class AppCenter.Views.AppInfoView : Adw.NavigationPage {
             vexpand = true;
             valign = Gtk.Align.CENTER;
 
-            add_css_class (Granite.STYLE_CLASS_FLAT);
+            add_css_class ("flat");
             add_css_class (Granite.CssClass.CIRCULAR);
             add_css_class ("arrow");
         }
